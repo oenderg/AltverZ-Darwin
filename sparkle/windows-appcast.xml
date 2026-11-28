@@ -6,18 +6,18 @@
     <description>Updates of PvZ2 Reflourished for Windows</description>
     <language>en</language>
     <item>
-      <title>PvZ2 Reflourished 1.5.6 for Windows</title>
-      <pubDate>Fri, 20 Nov 2026 17:51:14 +0000</pubDate>
-      <link>https://github.com/oenderg/Reflourished-Darwin/releases/tag/v1.5.6</link>
-      <sparkle:version>10506</sparkle:version>
-      <sparkle:shortVersionString>1.5.6</sparkle:shortVersionString>
+      <title>PvZ2 Reflourished 1.5.7 for Windows</title>
+      <pubDate>Sat, 28 Nov 2026 22:00:19 +0000</pubDate>
+      <link>https://github.com/oenderg/Reflourished-Darwin/releases/tag/v1.5.7</link>
+      <sparkle:version>10507</sparkle:version>
+      <sparkle:shortVersionString>1.5.7</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>10.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<p><b>Reflourished 1.5.6.</b> Smoother menus on Intel and AMD PCs.</p><ul><li>Windows (Intel and AMD PCs): the Select your Seeds screen no longer stutters while you scroll it.</li><li>Windows (Intel and AMD PCs): the News and Updates page no longer drops to about 40 fps; it now runs as smoothly as the rest of the game.</li><li>Windows (Intel and AMD PCs): after updating, the game gets itself ready for your PC once more on the first start.</li></ul><p><a href="https://github.com/oenderg/Reflourished-Darwin/releases/tag/v1.5.6">The release on GitHub</a></p>]]></description>
-      <enclosure url="https://github.com/oenderg/Reflourished-Darwin/releases/download/v1.5.6/PvZ2-Reflourished-1.5.0-Darwin-1.5.6-Windows-Setup.exe" length="112273085" type="application/octet-stream"
-                 sparkle:edSignature="XYIJQevLMz7APO83id/4yl+NmRB9sCzB4beUkL9iUPo52YaJwEsqRVDPzXwYFgCJwhHcdbFoWMHf4BFjvhkLBg==" sparkle:os="windows-x64"
+      <description><![CDATA[<p><b>Reflourished 1.5.7.</b> The Roman items in Piñata Party, and a smooth seed picker with very fast mice.</p><ul><li>Mac and Windows: the new Roman items in Piñata Party now show at the pointer when you pick one with a click or a key. Items that work as soon as you press them no longer stay stuck to the pointer, and the aimed ones show their target over any tile, not just empty ones.</li><li>Mac and Windows: dragging in the Select your Seeds screen no longer freezes the game with very fast gaming mice (8000 Hz and up).</li></ul><p><a href="https://github.com/oenderg/Reflourished-Darwin/releases/tag/v1.5.7">The release on GitHub</a></p>]]></description>
+      <enclosure url="https://github.com/oenderg/Reflourished-Darwin/releases/download/v1.5.7/PvZ2-Reflourished-1.5.0-Darwin-1.5.7-Windows-Setup.exe" length="112279906" type="application/octet-stream"
+                 sparkle:edSignature="qxHCiRtXwK4j6Pekiec7aOLXac3blpUy0W9YPSce5/gbugwAEE9OwZnoHRYb57uXsHmAsqLPGcMxLKueh6sPDA==" sparkle:os="windows-x64"
                  sparkle:installerArguments="/SILENT /SP- /NOICONS"/>
-      <enclosure url="https://github.com/oenderg/Reflourished-Darwin/releases/download/v1.5.6/PvZ2-Reflourished-1.5.0-Darwin-1.5.6-Windows-Setup.exe" length="112273085" type="application/octet-stream"
-                 sparkle:edSignature="XYIJQevLMz7APO83id/4yl+NmRB9sCzB4beUkL9iUPo52YaJwEsqRVDPzXwYFgCJwhHcdbFoWMHf4BFjvhkLBg==" sparkle:os="windows-arm64"
+      <enclosure url="https://github.com/oenderg/Reflourished-Darwin/releases/download/v1.5.7/PvZ2-Reflourished-1.5.0-Darwin-1.5.7-Windows-Setup.exe" length="112279906" type="application/octet-stream"
+                 sparkle:edSignature="qxHCiRtXwK4j6Pekiec7aOLXac3blpUy0W9YPSce5/gbugwAEE9OwZnoHRYb57uXsHmAsqLPGcMxLKueh6sPDA==" sparkle:os="windows-arm64"
                  sparkle:installerArguments="/SILENT /SP- /NOICONS"/>
     </item>
   </channel>
