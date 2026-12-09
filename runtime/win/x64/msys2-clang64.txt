@@ -1,7 +1,7 @@
 # The MSYS2 CLANG64 packages the x86-64 Windows program is built with, at the versions its
 # release was tested with: <package without the mingw-w64-clang-x86_64- prefix> <version>.
-# runtime/win/x64/setup-msys2.sh installs exactly these from repo.msys2.org. libLLVM-23.dll and
-# the other DLLs the program imports ship beside it, so a different version here is a different
+# runtime/win/x64/setup-msys2.sh installs exactly these from repo.msys2.org. libwinpthread-1.dll
+# ships beside the program and libc++ is linked into it, so a different version here is a different
 # program: change the list on purpose, then test the build on a PC before a release.
 # The list is the whole set a build needs, dependencies included, so nothing comes in unpinned.
 brotli 1.2.1-1

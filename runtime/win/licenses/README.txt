@@ -24,22 +24,14 @@ The Intel/AMD (x64) program also contains:
   ScarletNX's recompiler library, GNU General Public License version 3
       ScarletNX-GPL-3.0.txt
       source: https://github.com/scarletnx/ScarletNX at commit
-      f5c2fa84d52f75744739c3ad8edef79217f5a42c, with
+      c2057750a376efca3f983cdadb2c5ad6b060ab1f, with
       runtime/win/x64/scarletnx/scarletnx.patch from this program's source applied.
       Because of it, the x64 program as a whole is distributed under the GNU General
       Public License version 3, which the "or any later version" above allows.
+  LLVM libc++ and libunwind, Apache 2.0 with LLVM exceptions, built into the program
+      libc++.txt
 
-and ships these libraries beside it, from MSYS2's CLANG64 packages
+and ships this library beside it, from MSYS2's CLANG64 packages
 (https://packages.msys2.org, source packages there):
 
-  libLLVM-23.dll        LLVM 23, Apache 2.0 with LLVM exceptions    LLVM.txt
-  libc++.dll            LLVM libc++, the same                       libc++.txt
-  libffi-8.dll          libffi, MIT                                 libffi.txt
-  libiconv-2.dll        GNU libiconv, LGPL 2.1 or later             libiconv.txt
-  libxml2-16.dll        libxml2, MIT                                libxml2.txt
-  zlib1.dll             zlib, zlib license                          zlib.txt
-  libzstd.dll           Zstandard, BSD                              zstd.txt
   libwinpthread-1.dll   mingw-w64 winpthreads, MIT and others       winpthreads.txt
-
-The LGPL libraries are separate DLLs: you may replace them with your own builds.
-

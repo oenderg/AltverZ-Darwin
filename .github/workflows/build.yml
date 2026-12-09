@@ -280,7 +280,7 @@ jobs:
           if-no-files-found: error
 
   # The x86-64 program cross-built on a Mac as well (runtime/win/build-x64-cross.sh: llvm-mingw's compiler and
-  # the MSYS2 LLVM packages runtime/win/x64/cross/msys2-sysroot.txt pins, no Windows). The release ships the
+  # the MSYS2 package runtime/win/x64/cross/msys2-sysroot.txt pins, no Windows). The release ships the
   # MSYS2 build; smoke-x64-cross starts this one in that zip's place, so a break here shows in the run
   # without holding a release back.
   windows-x64-cross:

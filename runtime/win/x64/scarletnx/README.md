@@ -1,7 +1,7 @@
 # ScarletNX, as the x86-64 build needs it
 
 The x86-64 Windows build links ScarletNX's recompiler library
-(https://github.com/scarletnx/ScarletNX, GPLv3) at commit `f5c2fa84`, with `scarletnx.patch` applied:
+(https://github.com/scarletnx/ScarletNX, GPLv3) at commit `c2057750a3`, with `scarletnx.patch` applied:
 
 ```sh
 runtime/win/x64/scarletnx/build-scarletnx.sh <folder>   # in MSYS2's CLANG64 shell
@@ -13,19 +13,26 @@ target (Release, `SNX_TOOLS_ONLY=ON`, no tests or front ends) into `<folder>/bui
 
 ```sh
 git clone https://github.com/scarletnx/ScarletNX && cd ScarletNX
-git checkout f5c2fa84
+git checkout c2057750a3
 git apply /path/to/runtime/win/x64/scarletnx/scarletnx.patch
 ```
 
-What the patch adds to `src/common/cpu/recompiler/library.c` and `snx_recompiler.h`:
+What the patch changes:
 
-- **Diagnostics** for the driver's sampler and log: `snx_recompiled_host_function`,
-  `snx_recompiled_function_state`, `snx_recompiler_set_log`, and the dispatch-slot counts the invalidator writes
-  to that log.
-- **Profile** (`TL_X64_PROFILE`): the phase times (codegen, unit compile, descriptor, link, load, save) and each
-  unit's function range, weight and seconds, through the driver's log callback.
+- **Diagnostics** for the driver's sampler and log (`src/common/cpu/recompiler/library.c` and
+  `snx_recompiler.h`): `snx_recompiled_host_function`, `snx_recompiled_function_state`,
+  `snx_recompiler_set_log`, and a line per function the invalidator retires.
+- **Profile** (`TL_X64_PROFILE`): the phase times (codegen, cache load, compile) and each unit's function
+  range, weight and seconds, through the driver's log callback.
+- **No MXCSR check on a function's entry** on Windows (`x64/x64_codegen.c`'s `mg_entry_fp`): Windows x64
+  keeps MXCSR's control bits callee-saved, and the host sets the default word where it enters translated
+  code (#36). The module cache's key changes with it (`snx-module-cache-4-rfl-fp-entry`).
 
-Everything else the build needs from ScarletNX is upstream as of `f5c2fa84`, from these pull requests:
+The build turns off ScarletNX's front ends and its DS, 3DS, Vita and GBA drivers (`SNX_BUILD_*=OFF`); with
+`SNX_TOOLS_ONLY=ON` the recompiler library needs no LLVM, and the program links its archives in
+`build/lib/recompiler` and `build/lib/src/common`.
+
+Everything else the build needs from ScarletNX is upstream, from these pull requests:
 
 - https://github.com/scarletnx/ScarletNX/pull/1449: every leader's dispatch slot is cleared on invalidation.
 - https://github.com/scarletnx/ScarletNX/pull/1689: the temp folder names the user by its own SID instead of the

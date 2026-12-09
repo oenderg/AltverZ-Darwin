@@ -47,20 +47,21 @@ It needs what the ARM64 build needs (`runtime/win/setup-toolchain.sh` unpacks ll
 another copy, a Linux host's own release) and `cmake`, `ninja`, `git`, `curl`, `zstd`, `python3` and a `clang`
 for the one helper ScarletNX runs while it builds. The script then:
 
-1. unpacks the MSYS2 CLANG64 packages pinned in `runtime/win/x64/cross/msys2-sysroot.txt` (versions and SHA-256
-   hashes, the same versions as `msys2-clang64.txt`): LLVM 23's headers, CMake package and import library for
-   Windows, and the DLLs the program ships with (`runtime/win/x64/cross/setup-sysroot.sh`);
+1. unpacks the MSYS2 CLANG64 package pinned in `runtime/win/x64/cross/msys2-sysroot.txt` (version and SHA-256
+   hash, the same version as `msys2-clang64.txt`): `libwinpthread-1.dll`, the one DLL the program ships with
+   (`runtime/win/x64/cross/setup-sysroot.sh`);
 2. builds ScarletNX's recompiler library at the pinned commit with `scarletnx.patch` for x86-64 Windows
    (`x64/scarletnx/build-scarletnx.sh` with `X64_CROSS_SYSROOT` set; ScarletNX's own CMake supports this
-   cross-build, its `windows-cross` preset, and takes LLVM from the sysroot's CMake package);
+   cross-build, its `windows-cross` preset);
 3. builds the program (`x64/build-x64.sh`, same script, llvm-mingw's x86-64 tools) and collects the DLLs it
    needs (`x64/collect-dlls.sh`) into `out/win-x64-runtime`, which `package-zip.sh` and
    `build-installer.sh` take as `--x64-runtime`.
 
-The compiler, C runtime and Windows headers are llvm-mingw's; only LLVM and the DLLs come from MSYS2, so the
-runtime DLLs are the same files the MSYS2 build ships. The program's own C++ (the dark mode shim) links libc++
-and libunwind statically, so the process has one libc++ DLL, the one `libLLVM-23.dll` brings, and the program
-imports only `libLLVM-23.dll` and `libwinpthread-1.dll` besides Windows' own. `collect-dlls.sh` stops when a
+The compiler, C runtime and Windows headers are llvm-mingw's; only `libwinpthread-1.dll` comes from MSYS2, so
+it is the same file the MSYS2 build ships. ScarletNX's recompiler makes the game's code itself (its own x86-64
+back end; there is no LLVM in it since its commit c2057750a3), and the program's own C++ (the dark mode shim)
+links libc++ and libunwind statically in both builds, so the program imports only `libwinpthread-1.dll` besides
+Windows' own. `collect-dlls.sh` stops when a
 program imports a `lib*.dll` it cannot find, so a missing runtime DLL fails the build, not the player's start.
 A cross-built program starts, translates the game from scratch and plays under CrossOver on a Mac; the MSYS2
 build stays the one the release workflow publishes until the cross-built one has run on a Windows PC. The
@@ -357,12 +358,13 @@ in `libPVZ2.so`.
 
 Two costs it found (#36, a fast PC with a 1000 Hz mouse):
 
-- **The floating-point control word.** ScarletNX makes every generated function call `snx_fp_env` on
-  entry, which reads MXCSR (STMXCSR) and resets it when it drifted. In call-heavy guest code (the seed
-  picker's list while it scrolls) that was up to half of a slow frame. Windows x64 keeps MXCSR's
-  control bits callee-saved, so `scarletnx.patch` drops the per-entry call on Windows x64 (and changes
-  both cache keys, so a PC translates once more) and `husk-tl-x64.c` sets the default word where it
-  starts a run of translated code.
+- **The floating-point control word.** ScarletNX's code checked MXCSR (STMXCSR) on every generated
+  function's entry and reset it when it drifted (`snx_fp_env` in the LLVM days; its native x86-64 back
+  end now does it inline, in the functions that use the host's floating point). In call-heavy guest code
+  (the seed picker's list while it scrolls) that was up to half of a slow frame. Windows x64 keeps
+  MXCSR's control bits callee-saved, so `scarletnx.patch` leaves the check out on Windows (and changes
+  the module cache's key, so a PC translates once more) and `husk-tl-x64.c` sets the default word where
+  it starts a run of translated code.
 - **Polygon trimming.** The News page asks the engine to trim about 50,000 polygons to a rectangle every
   frame (GAME-NOTES, "Other things that cost time"); translated, with a host memcpy per kept corner, that
   held it at about 41 fps. The driver hooks that function on x86-64 and answers the polygons that are
@@ -427,9 +429,8 @@ script takes the portable programs from `out/win-portable` and `out/win-x64-port
 `--angle`), and the x64 program's compiler DLLs from `out/win/x64-runtime` (`--x64-runtime`).
 
 The ARM64 program is linked statically and imports only Windows DLLs. The x64 program
-imports `libLLVM-23.dll`, `libwinpthread-1.dll`, `libc++.dll`, `libffi-8.dll`, `zlib1.dll`,
-`libzstd.dll`, `libxml2-16.dll` and `libiconv-2.dll` from MSYS2's clang64 (LLVM 23); they go
-in the zip beside the program, and Windows' own DLLs come from the system. See
+imports `libwinpthread-1.dll` from MSYS2's clang64 besides Windows' own; it goes in the zip
+beside the program, and Windows' own DLLs come from the system. See
 `docs/windows-shipping.md` for where the ANGLE copies come from and how to refresh them.
 
 ## Licenses
@@ -438,7 +439,7 @@ Both the setup's trees and the zips carry a `licenses` folder from `runtime/win/
 `README.txt` (what each part is, its license and where its source is), our `LICENSE` as
 `PvZ2-Reflourished.txt`, darkmodelib's MPL-2.0 and MIT texts and Zstandard's (both built into
 the program), and for x64 also ScarletNX's GPLv3 (the x64 program as a whole is distributed
-under GPLv3) and the licenses of the MSYS2 DLLs beside it. ANGLE's and WinSparkle's stay beside
+under GPLv3), libc++'s (built into it) and winpthreads' (the MSYS2 DLL beside it). ANGLE's and WinSparkle's stay beside
 the program as `LICENSE-ANGLE.txt` and `LICENSE-WinSparkle.txt`. When the x64 program's DLL list
 changes, update `runtime/win/licenses/x64` (the texts are in MSYS2's `/clang64/share/licenses`).
 
@@ -465,10 +466,10 @@ runtime/win/x64/collect-dlls.sh "out/win-x64-portable/PvZ2 Reflourished x64.exe"
 ```
 
 `runtime/win/x64/msys2-clang64.txt` pins every CLANG64 package the build uses, dependencies
-included, to the versions the release was tested with: the eight DLLs beside the x64 program
-come from them, so a new LLVM is a deliberate change, tested on a PC first. `collect-dlls.sh`
-follows the program's imports into `/clang64/bin` and stops when the set differs from the eight
-`runtime/win/licenses/x64` covers.
+included, to the versions the release was tested with: the compiler, the libc++ linked into the
+program and `libwinpthread-1.dll` beside it come from them, so a new version is a deliberate change,
+tested on a PC first. `collect-dlls.sh` follows the program's imports into `/clang64/bin` and stops
+when the set differs from the one `runtime/win/licenses/x64` covers.
 
 The release workflow (`.github/workflows/build.yml`, docs/RELEASING.md) does all of this: a
 macOS job builds the ARM64 programs, a `windows-2025` job the x86-64 ones, the setup (Inno Setup

@@ -24,6 +24,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <assert.h>   /* ScarletNX's cpu.h is C23: static_assert and alignof under gnu11 */
+#include <stdalign.h>
 #include "common/cpu/recompiler/snx_recompiler.h"
 #include "common/utilities/common.h"
 #include "husk-tl-ld.h"
@@ -1002,7 +1004,7 @@ bool tl_x64_translate(const char *cache_dir, char *err, size_t errlen)
     uint64_t *hints = NULL;
     size_t nh = tl_ld_function_starts(&hints);
     if (!g_rec) {
-        g_rec = snx_recompiler_new(SNX_RECOMPILER_FLAG_LLVM);
+        g_rec = snx_recompiler_new(SNX_RECOMPILER_FLAG_NATIVE);
         if (!g_rec) { snprintf(err, errlen, "the recompiler cannot target this computer"); return false; }
         snx_recompiler_set_log(snx_log);
         snx_error_sink(snx_error_line);

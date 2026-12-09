@@ -1,17 +1,18 @@
 diff --git a/src/common/cpu/recompiler/library.c b/src/common/cpu/recompiler/library.c
-index a05b69f..1ef822d 100644
+index 0107027..88f57b4 100644
 --- a/src/common/cpu/recompiler/library.c
 +++ b/src/common/cpu/recompiler/library.c
-@@ -649,6 +649,8 @@ static int compare_unit_weight(const void* a, const void* b) {
+@@ -696,6 +696,9 @@ static int compare_unit_weight(const void* a, const void* b) {
      return x->first < y->first ? -1 : x->first > y->first;
  }
  
 +static void profile_log(const char* fmt, ...);
++static void profile_mark(const char* name, double* last);
 +
  static void worker(void* arg) {
      Queue* q = (Queue*)arg;
      char error[1024];
-@@ -679,6 +681,9 @@ static void worker(void* arg) {
+@@ -726,6 +729,9 @@ static void worker(void* arg) {
                     (unsigned long)q->count, (unsigned long)q->units[i].first, (unsigned long)q->units[i].last,
                     snx_seconds() - start);
          }
@@ -21,38 +22,24 @@ index a05b69f..1ef822d 100644
          snx_work_unlock(&q->lock);
      }
  }
-@@ -778,7 +783,7 @@ static void key_u64(CacheKey* k, uint64_t v) {
- static char* cache_path(struct snx_recompiler* r, SnxCodegen* codegen) {
+@@ -798,7 +804,7 @@ static void key_u64(CacheKey* k, uint64_t v) {
+ static char* cache_path_of(struct snx_recompiler* r, SnxCodegen* codegen, const char* code) {
      char name[64];
      CacheKey k = {0xcbf29ce484222325ull, 0x84222325cbf29ce4ull};
--    key_bytes(&k, "snx-module-cache-3", 18);
-+    key_bytes(&k, "snx-module-cache-3-rfl-fp-entry", 31); /* Reflourished: no per-entry snx_fp_env */
+-    key_bytes(&k, "snx-module-cache-4", 18);
++    key_bytes(&k, "snx-module-cache-4-rfl-fp-entry", 31); /* Reflourished: no per-entry snx_fp_env */
      key_u64(&k, SNX_ABI);
      key_u64(&k, (uint64_t)(unsigned char)r->opt);
      key_u64(&k, snx_a64_decoder_hash()); /* what each word decodes to: the decoder and the guest's features */
-@@ -960,6 +965,8 @@ done:
- }
- #endif
- 
-+static void profile_mark(const char* name, double* last);
-+
- static int recompile_llvm(struct snx_recompiler* r, struct snx_recompiled* m, SnxCodegen* codegen) {
-     Queue q;
-     SnxIr* ir = NULL;
-@@ -972,10 +979,12 @@ static int recompile_llvm(struct snx_recompiler* r, struct snx_recompiled* m, Sn
+@@ -933,6 +939,7 @@ static int recompile_native(struct snx_recompiler* r, struct snx_recompiled* m,
      char* cached = NULL;
      memset(&q, 0, sizeof(q));
      error[0] = 0;
-+    double t0 = snx_seconds(), t = t0;
-     if (llvm_init(error, sizeof(error))) {
-         fail(r, "%s", error);
-         return -1;
-     }
-+    profile_mark("llvm init", &t);
-     if (r->cache) {
-         cached = cache_path(r, codegen);
- #if defined(__powerpc64__)
-@@ -987,6 +996,7 @@ static int recompile_llvm(struct snx_recompiler* r, struct snx_recompiled* m, Sn
++    double t = snx_seconds();
+     if (!r->x64) {
+         fail(
+             r,
+@@ -952,6 +959,7 @@ static int recompile_native(struct snx_recompiler* r, struct snx_recompiled* m,
              return 0;
          }
      }
@@ -60,75 +47,7 @@ index a05b69f..1ef822d 100644
      units = chunks(codegen, r->jobs, &count);
      if (!units) {
          fail(r, "out of memory");
-@@ -1011,8 +1021,11 @@ static int recompile_llvm(struct snx_recompiler* r, struct snx_recompiled* m, Sn
-     q.codegen = codegen;
-     q.functions_total = units[count];
-     if (r->progress) r->progress(r->progress_user, 0, q.weight_total, 0, q.functions_total);
-+    profile_mark("chunks", &t);
-+    profile_log("chunks: %lu units, %u jobs", (unsigned long)count, r->jobs ? r->jobs : (unsigned)snx_cpu_count());
-     report(r, "LLVM: %lu code unit%s and the descriptor\n", (unsigned long)count, count == 1 ? "" : "s");
-     if (count) run_queue(&q, r->jobs);
-+    profile_mark("units", &t);
-     if (q.failed) {
-         fail(r, "LLVM backend: %s", q.error);
-         goto done;
-@@ -1024,12 +1037,14 @@ static int recompile_llvm(struct snx_recompiler* r, struct snx_recompiled* m, Sn
-         fail(r, "LLVM backend: %s", error[0] ? error : "cannot save the descriptor's IR");
-         goto done;
-     }
-+    profile_mark("descriptor", &t);
-     const unsigned char* rtlib = NULL;
-     size_t rtlib_size = 0;
-     if (rtlib_object(r->cache, r->opt, &rtlib, &rtlib_size, error, sizeof(error))) {
-         fail(r, "LLVM backend: %s", error);
-         goto done;
-     }
-+    profile_mark("rtlib", &t);
-     /* link: runtime library, descriptor, units */
-     inputs = (SnxLinkInput*)calloc(count + 2, sizeof(*inputs));
-     if (!inputs) {
-@@ -1070,9 +1085,12 @@ static int recompile_llvm(struct snx_recompiler* r, struct snx_recompiled* m, Sn
-         fail(r, "linking the recompiled module failed: %s", error);
-         goto done;
-     }
-+    profile_mark("link", &t);
-     report(r, "LLVM module: %.1f MB\n", (double)linked.size / 1000000.0);
-     if (load_image(r, m, linked.data, linked.size)) goto done;
-+    profile_mark("load image", &t);
-     if (cached) save_cached(cached, linked.data, linked.size);
-+    profile_mark("save cache", &t);
-     {
-         DescriptorFn describe = (DescriptorFn)(uintptr_t)image_symbol(m, DESCRIPTOR_SYMBOL);
-         if (!describe) {
-@@ -1081,6 +1099,7 @@ static int recompile_llvm(struct snx_recompiler* r, struct snx_recompiled* m, Sn
-         }
-         if (load_descriptor(r, m, describe())) goto done;
-     }
-+    profile_mark("descriptor table", &t);
-     rc = 0;
- done:
-     for (i = 0; i < count; ++i) free(q.units[i].object);
-@@ -1091,6 +1110,7 @@ done:
-     free(linked.data);
-     free(cached);
-     snx_ir_free(ir);
-+    profile_log("llvm total: %.1f ms", (snx_seconds() - t0) * 1000.0);
-     return rc;
- }
- 
-@@ -1234,8 +1254,11 @@ static struct snx_recompiled* recompile(struct snx_recompiler* r, struct snx_rec
-        processes using the folder share. Without the memory for the path there is no file, and the JIT still works */
-     if (r->cache && m->view_count) m->jit_cache_path = snx_path_join(r->cache, "library-jit.cache");
-     m->hook_direct_calls = codegen->hook_direct_calls;
-+    double t = snx_seconds();
-     int rc = recompile_llvm(r, m, codegen);
-+    profile_mark("llvm module", &t);
-     if (!rc) rc = keep_invalidation_map(r, m, codegen);
-+    profile_mark("invalidation map", &t);
-     snx_codegen_free(codegen);
-     if (rc) {
-         snx_recompiled_free(m);
-@@ -1256,8 +1279,10 @@ struct snx_recompiled* snx_recompile_ranges(struct snx_recompiler* r, const stru
+@@ -1262,8 +1270,10 @@ struct snx_recompiled* snx_recompile_ranges(struct snx_recompiler* r, const stru
                                              size_t range_count, const uint64_t* hints, size_t hint_count) {
      uint64_t lo, hi;
      r->error[0] = 0;
@@ -139,7 +58,7 @@ index a05b69f..1ef822d 100644
      struct snx_recompiled* m = (struct snx_recompiled*)calloc(1, sizeof(*m));
      if (!m) {
          fail(r, "out of memory");
-@@ -1274,6 +1299,7 @@ struct snx_recompiled* snx_recompile_ranges(struct snx_recompiler* r, const stru
+@@ -1280,6 +1290,7 @@ struct snx_recompiled* snx_recompile_ranges(struct snx_recompiler* r, const stru
          free(m);
          return NULL;
      }
@@ -147,7 +66,7 @@ index a05b69f..1ef822d 100644
      SnxCodegen codegen = {0};
      if (snx_codegen_analyze(&codegen, views, range_count, hints, hint_count, !r->verbose, r->features)) {
          fail(r, "function discovery failed in 0x%llx-0x%llx", (unsigned long long)ranges[0].address,
-@@ -1283,11 +1309,15 @@ struct snx_recompiled* snx_recompile_ranges(struct snx_recompiler* r, const stru
+@@ -1290,11 +1301,15 @@ struct snx_recompiled* snx_recompile_ranges(struct snx_recompiler* r, const stru
          free(m);
          return NULL;
      }
@@ -164,14 +83,11 @@ index a05b69f..1ef822d 100644
  }
  
  struct snx_recompiled* snx_recompile_from(struct snx_recompiler* r, const struct snx_code_range* ranges,
-@@ -1375,6 +1405,90 @@ GuestFn snx_recompiled_function(const struct snx_recompiled* m, uint64_t pc) {
-     return o < m->code_hi - m->code_lo && !(pc & 3) ? __atomic_load_n(&m->dispatch[o >> 2], __ATOMIC_ACQUIRE) : NULL;
+@@ -1419,6 +1434,83 @@ GuestFn snx_recompiled_function(const struct snx_recompiled* m, uint64_t pc) {
+                                                     : NULL;
  }
  
-+/* The guest function whose translated code is at host pc, for a sampler that sees where a thread runs: 1 with the
-+   function's guest range and the offset into its host code; 0 for code that is no function's (the JIT's, a wrapper's,
-+   or outside the module). The function a host pc belongs to is the last one whose code starts at or below it; translated
-+   code is larger than the guest's, but a pc past a generous span of it is not that function's (a gap or other code) */
++/* Reflourished: the guest function whose translated code is at host pc, for a sampler that sees where a thread runs */
 +int snx_recompiled_host_function(const struct snx_recompiled* m, uint64_t host, uint64_t* guest_start, uint64_t* guest_end,
 +                                 uint64_t* offset)
 +{
@@ -193,8 +109,7 @@ index a05b69f..1ef822d 100644
 +    return 1;
 +}
 +
-+/* What the dispatch table holds for guest pc, and whether that function was retired by a code change: 1 with its host
-+   address and 1 in *stale; 0 when the slot is empty (the next call compiles the code there) */
++/* Reflourished: what the dispatch table holds for guest pc, and whether that function was retired by a code change */
 +int snx_recompiled_function_state(const struct snx_recompiled* m, uint64_t pc, uint64_t* code, int* stale)
 +{
 +    if (code) *code = 0;
@@ -202,14 +117,14 @@ index a05b69f..1ef822d 100644
 +    if (!m || (pc & 3)) return 0;
 +    uint64_t o = pc - m->code_lo;
 +    if (o >= m->code_hi - m->code_lo) return 0;
-+    GuestFn f = __atomic_load_n(&m->dispatch[o >> 2], __ATOMIC_ACQUIRE);
++    GuestFn f = atomic_load_explicit(&m->dispatch[o >> 2], memory_order_acquire);
 +    if (!f) return 0;
 +    if (code) *code = (uint64_t)(uintptr_t)f;
 +    if (stale) {
 +        for (size_t i = 0; i < m->compiled_function_count; ++i) {
 +            const SnxCompiledFunction* g = &m->compiled_functions[i];
 +            if (g->entry < m->entry_count && m->entry_addresses[g->entry] == pc) {
-+                *stale = m->stale[g->stale_index] != 0;
++                *stale = atomic_load_explicit(&m->stale[g->stale_index], memory_order_relaxed) != 0;
 +                break;
 +            }
 +        }
@@ -217,8 +132,7 @@ index a05b69f..1ef822d 100644
 +    return 1;
 +}
 +
-+/* The invalidator's lines, when a caller asks for them (the driver's log): which functions it retired and which
-+   dispatch slots it cleared, to tell a hook that went in and left a stale function reachable from one that did not */
++/* Reflourished: the invalidator's and the profile's lines, to the driver's log */
 +static void (*library_log_fn)(const char*);
 +void snx_recompiler_set_log(void (*fn)(const char*)) { library_log_fn = fn; }
 +static void library_log(const char* fmt, ...)
@@ -232,7 +146,6 @@ index a05b69f..1ef822d 100644
 +    library_log_fn(text);
 +}
 +
-+/* Timing lines for a cold translation, when TL_X64_PROFILE is set: the driver's log gets them through its callback. */
 +static void profile_log(const char* fmt, ...)
 +{
 +    if (!getenv("TL_X64_PROFILE")) return;
@@ -244,7 +157,6 @@ index a05b69f..1ef822d 100644
 +    library_log("profile: %s", text);
 +}
 +
-+/* The time since the previous mark, for the phase named. */
 +static void profile_mark(const char* name, double* last)
 +{
 +    double now = snx_seconds();
@@ -253,79 +165,24 @@ index a05b69f..1ef822d 100644
 +}
 +
  void snx_recompiled_set_fallback(struct snx_recompiled* m, GuestFn fallback) {
-     __atomic_store_n(&m->fallback, fallback, __ATOMIC_RELEASE);
+     atomic_store_explicit(&m->fallback, fallback, memory_order_release);
  }
-@@ -1405,22 +1519,31 @@ size_t snx_recompiled_invalidate(struct snx_recompiled* m, uint64_t addr, uint64
-             else
-                 alias_hi = mid;
-         }
-+        size_t cleared = 0;
-         for (; alias_lo < m->entry_alias_count && m->entry_aliases[alias_lo].code == code; ++alias_lo) {
-             size_t entry = m->entry_aliases[alias_lo].entry;
-             uint64_t address = m->entry_addresses[entry];
--            if (address >= m->code_lo && address < m->code_hi)
-+            if (address >= m->code_lo && address < m->code_hi) {
-                 __atomic_store_n(&m->dispatch[(address - m->code_lo) >> 2], NULL, __ATOMIC_RELEASE);
-+                ++cleared;
-+            }
-         }
-         /* The aliases above share the first leader's wrapper; every other leader's slot goes too, so a call through
-            one of them cannot re-enter the retired function */
-         for (size_t k = 0; k < function->leader_count; ++k) {
-             size_t entry = function->leaders[k];
-             uint64_t address = m->entry_addresses[entry];
--            if (address >= m->code_lo && address < m->code_hi)
-+            if (address >= m->code_lo && address < m->code_hi) {
-                 __atomic_store_n(&m->dispatch[(address - m->code_lo) >> 2], NULL, __ATOMIC_RELEASE);
-+                ++cleared;
-+            }
+@@ -1473,6 +1565,10 @@ size_t snx_recompiled_invalidate(struct snx_recompiled* m, uint64_t addr, uint64
          }
          /* Clear dispatch before marking stale so diversions miss rather than re-enter */
-         __atomic_store_n(&m->stale[function->stale_index], 1, __ATOMIC_RELEASE);
-+        library_log("invalidate: %#llx..%#llx (entry %#llx, code %#llx): %zu dispatch slot(s) cleared, stale byte %zu set",
+         atomic_store_explicit(&m->stale[function->stale_index], 1, memory_order_release);
++        library_log("invalidate: %#llx..%#llx (entry %#llx, code %#llx): stale byte %zu set",
 +                    (unsigned long long)function->start, (unsigned long long)function->end,
 +                    (unsigned long long)(function->entry < m->entry_count ? m->entry_addresses[function->entry] : 0),
-+                    (unsigned long long)code, cleared, function->stale_index);
++                    (unsigned long long)code, function->stale_index);
          if (callback) callback(context, function->start, function->end);
          ++count;
      }
-diff --git a/src/common/cpu/recompiler/llvm/ir_codegen.c b/src/common/cpu/recompiler/llvm/ir_codegen.c
-index e2448bd..3ec16f3 100644
---- a/src/common/cpu/recompiler/llvm/ir_codegen.c
-+++ b/src/common/cpu/recompiler/llvm/ir_codegen.c
-@@ -49,6 +49,14 @@ LLVMValueRef snx_ir_guest_function(SnxIr* ir, SnxU64 address) {
-    default, and entering any generated function is the one point every guest instruction passes. The call is
-    memory(none) but not willreturn, so ir_promote_registers makes no site of it and LLVM may not delete it */
- static void fp_env(SnxIr* ir) {
-+#if defined(_WIN32) && (defined(__x86_64__) || defined(_M_X64))
-+    /* Reflourished: Windows x64's calling convention makes MXCSR's control bits callee-saved, so nothing a
-+       generated function calls can leave them changed. The host sets the default word once where it enters
-+       generated code (husk-tl-x64.c), and the per-entry STMXCSR, which cost up to half of a frame in call-heavy
-+       guest code, is not emitted */
-+    (void)ir;
-+    return;
-+#endif
-     LLVMValueRef function = ir_extern(ir, "snx_fp_env", ir->t_void, NULL, 0);
-     ir_no_memory(ir, function);
-     LLVMBuildCall2(B, LLVMGlobalGetValueType(function), function, NULL, 0, "");
-diff --git a/src/common/cpu/recompiler/llvm/jit_cache.c b/src/common/cpu/recompiler/llvm/jit_cache.c
-index 3ae0067..51500a3 100644
---- a/src/common/cpu/recompiler/llvm/jit_cache.c
-+++ b/src/common/cpu/recompiler/llvm/jit_cache.c
-@@ -162,7 +162,7 @@ char* snx_jit_cache_key(char opt, int hook, int svc, SnxU64 guest) {
-         SnxU64 rtlib = snx_fnv1a(SNX_FNV_BASIS, snx_rtlib_object, (size_t)snx_rtlib_object_size);
-         /* dec: the decoding (a64.decode and its profile) and a64: the guest's features choose what each word does */
-         snprintf(key, n,
--                 "abi=%d obj=%d llvm=%s triple=%s rtlib=%016llx dec=%016llx a64=%016llx cpu=%s opt=%c hook=%d svc=%d "
-+                 "rfl-fp-entry abi=%d obj=%d llvm=%s triple=%s rtlib=%016llx dec=%016llx a64=%016llx cpu=%s opt=%c hook=%d svc=%d "
-                  "slp=%d fpsr=%d volatile=%d contract=%d features=%s",
-                  SNX_ABI, SNX_IR_OBJECT_VERSION, LLVM_VERSION_STRING, triple, (unsigned long long)rtlib,
-                  (unsigned long long)snx_a64_decoder_hash(), (unsigned long long)snx_a64_features(guest), cpu, opt,
 diff --git a/src/common/cpu/recompiler/snx_recompiler.h b/src/common/cpu/recompiler/snx_recompiler.h
-index 30f5563..554db91 100644
+index 20c9818..4037df1 100644
 --- a/src/common/cpu/recompiler/snx_recompiler.h
 +++ b/src/common/cpu/recompiler/snx_recompiler.h
-@@ -172,6 +172,17 @@ SNX_RECOMPILER_API int snx_recompiled_bind(struct snx_recompiled* m, CPU* cpu);
+@@ -183,6 +183,17 @@ SNX_RECOMPILER_API int snx_recompiled_bind(struct snx_recompiled* m, CPU* cpu);
  SNX_RECOMPILER_API GuestFn snx_recompiled_lookup(struct snx_recompiled* m, uint64_t pc);
  /* The recompiled function entered at pc (a leader), NULL for any other pc */
  SNX_RECOMPILER_API GuestFn snx_recompiled_function(const struct snx_recompiled* m, uint64_t pc);
@@ -343,3 +200,20 @@ index 30f5563..554db91 100644
  /* What a miss in the module runs (snx_runtime_defaults' RtAPI.miss, snx_recompiled_lookup and _call) instead of the
     module's JIT: a caller's own just-in-time compiler, called as the guest function at the pc, which compiles the code
     there and runs it. NULL restores the module's JIT. A caller with its own RtAPI.miss and dispatch table (gnuabi)
+diff --git a/src/common/cpu/recompiler/x64/x64_codegen.c b/src/common/cpu/recompiler/x64/x64_codegen.c
+index 7a0d8eb..6182f1d 100644
+--- a/src/common/cpu/recompiler/x64/x64_codegen.c
++++ b/src/common/cpu/recompiler/x64/x64_codegen.c
+@@ -563,6 +563,12 @@ static void mg_entry_stale(Unit* u, size_t index) {
+    check, before its code, whichever way it is entered */
+ static void mg_entry_fp(Unit* u) {
+     if (!u->fp_entry) return;
++#if defined(_WIN32)
++    /* Reflourished: Windows x64's calling convention makes MXCSR's control bits callee-saved, so nothing a function
++       calls can leave them changed; the host sets the default word once where it enters generated code
++       (husk-tl-x64.c), and the per-entry STMXCSR is not emitted */
++    return;
++#endif
+     if (u->a.slots_max < 1) u->a.slots_max = 1; /* the frame's first slot, SNX_X64_MXCSR_ENTRY's */
+     sgx_bytes(&u->b, SNX_X64_MXCSR_ENTRY);
+ }

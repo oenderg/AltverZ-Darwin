@@ -3731,11 +3731,11 @@ static LRESULT CALLBACK progress_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         HWND body = CreateWindowExW(0, L"STATIC",
                                     g_progress_update
                                     ? L"The game was updated, so the step that translates it for your PC runs again "
-                                      L"for the parts that changed. It takes a few minutes, and the game starts by itself "
+                                      L"for the parts that changed. It takes a moment, and the game starts by itself "
                                       L"when it is done."
                                     : L"Plants vs. Zombies 2 was made for phones, which use a different kind of "
                                       L"processor than your PC. This one-time step translates the game so your PC can "
-                                      L"run it. It takes a few minutes and won't happen again.",
+                                      L"run it. It takes a moment and won't happen again.",
                                     WS_CHILD | WS_VISIBLE | SS_LEFT | SS_NOPREFIX,
                                     margin, MulDiv(48, dpi, 96), width, MulDiv(86, dpi, 96), h, NULL,
                                     GetModuleHandleW(NULL), NULL);

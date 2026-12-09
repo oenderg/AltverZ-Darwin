@@ -1,6 +1,5 @@
 #!/bin/sh
-# Unpack the MSYS2 CLANG64 packages the cross-built x86-64 Windows program links against and ships
-# with, on a Mac or Linux (no Windows, no MSYS2):
+# Unpack the MSYS2 CLANG64 packages the cross-built x86-64 Windows program ships with, on a Mac or Linux (no Windows, no MSYS2):
 #
 #   runtime/win/x64/cross/setup-sysroot.sh <folder>
 #
@@ -18,7 +17,7 @@ STAMP="$DIR/.sysroot-packages"
 sha256() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1; }
 
 want="$(grep -v '^#' "$LIST" | grep -v '^$' | cut -d' ' -f1,2)"
-if [ -f "$STAMP" ] && [ "$(cat "$STAMP")" = "$want" ] && [ -d "$DIR/clang64/lib/cmake/llvm" ]; then
+if [ -f "$STAMP" ] && [ "$(cat "$STAMP")" = "$want" ] && [ -f "$DIR/clang64/bin/libwinpthread-1.dll" ]; then
     echo "setup-sysroot: $DIR is current"
     exit 0
 fi
@@ -43,7 +42,7 @@ grep -v '^#' "$LIST" | grep -v '^$' | while read -r name version hash; do
     fi
     zstd -dc "$DIR.partial/pkgs/$file" | tar -x -C "$DIR.partial/root"
 done
-[ -f "$DIR.partial/root/clang64/bin/libLLVM-23.dll" ] || { echo "setup-sysroot: libLLVM-23.dll is missing from the unpacked packages" >&2; exit 1; }
+[ -f "$DIR.partial/root/clang64/bin/libwinpthread-1.dll" ] || { echo "setup-sysroot: libwinpthread-1.dll is missing from the unpacked packages" >&2; exit 1; }
 rm -rf "$DIR"
 mv "$DIR.partial/root" "$DIR"
 rm -rf "$DIR.partial"
