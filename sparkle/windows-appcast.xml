@@ -3,7 +3,22 @@
   <channel>
     <title>PvZ2 AltVerZ for Windows</title>
     <link>https://github.com/oenderg/AltverZ-Darwin/releases</link>
-    <description>Updates of PvZ2 AltVerZ for Windows (AltverZ-Darwin)</description>
+    <description>Updates of PvZ2 AltVerZ for Windows</description>
     <language>en</language>
+    <item>
+      <title>PvZ2 AltVerZ 1.0.0 for Windows</title>
+      <pubDate>Thu, 10 Dec 2026 11:15:35 +0000</pubDate>
+      <link>https://github.com/oenderg/AltverZ-Darwin/releases/tag/v1.0.0</link>
+      <sparkle:version>10000</sparkle:version>
+      <sparkle:shortVersionString>1.0.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>10.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<p><b>AltVerZ 1.0: the 1.8.4b anniversary update, Windows, and new controls.</b></p><ul><li>The game is AltVerZ 1.8.4b, with Heartbreaker and Goo Pea. The app downloads the new game data (about 1.1 GB) the first time it opens, and your save stays.</li><li>New: Windows, on x64 and ARM64 PCs, as a setup that updates itself or as a portable zip. On an x64 PC the first start prepares the game in a few seconds.</li><li>iPhone and iPad: play with several fingers at once. ProMotion iPhones run at 120 Hz, the iPad window takes any size, and key labels show once you press a key on a hardware keyboard.</li><li>Mac and Windows: key labels in levels, and the plant you picked follows the pointer, with a cross on the tile it lands on. Both can be turned off in Settings.</li><li>New default keys: <code>1</code> to <code>4</code> and <code>Q</code> <code>W</code> <code>E</code> <code>R</code> for the seed packets (<code>5</code> and <code>T</code> for the ninth and tenth), <code>S</code> shovel, <code>Tab</code> fast-forward, <code>F</code> plant food, and <code>Space</code> collects sun, coins and sprouts. Keys you set yourself stay as they are.</li><li>Discord shows "PvZ2: Alternate UniverZ" as your activity on the Mac and Windows. Turn it off in Settings.</li><li>The Mac app opens on macOS 14 and later, and installing with TrollStore no longer crashes at launch.</li></ul><p><a href="https://github.com/oenderg/AltverZ-Darwin/releases/tag/v1.0.0">The release on GitHub</a></p>]]></description>
+      <enclosure url="https://github.com/oenderg/AltverZ-Darwin/releases/download/v1.0.0/PvZ2-AltVerZ-1.8.4b-Darwin-1.0.0-Windows-Setup.exe" length="43374629" type="application/octet-stream"
+                 sparkle:edSignature="8mxO6/hDJZaZqrKXA0nD/Y78xoRP30Cc+7+IFgEm4jmxMwtNOn0Gn02cnCCXGM+rzfPACqQleNHruMERkAPCBg==" sparkle:os="windows-x64"
+                 sparkle:installerArguments="/SILENT /SP- /NOICONS"/>
+      <enclosure url="https://github.com/oenderg/AltverZ-Darwin/releases/download/v1.0.0/PvZ2-AltVerZ-1.8.4b-Darwin-1.0.0-Windows-Setup.exe" length="43374629" type="application/octet-stream"
+                 sparkle:edSignature="8mxO6/hDJZaZqrKXA0nD/Y78xoRP30Cc+7+IFgEm4jmxMwtNOn0Gn02cnCCXGM+rzfPACqQleNHruMERkAPCBg==" sparkle:os="windows-arm64"
+                 sparkle:installerArguments="/SILENT /SP- /NOICONS"/>
+    </item>
   </channel>
 </rss>
