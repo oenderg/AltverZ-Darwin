@@ -12,6 +12,10 @@ stops without it. `scripts/release-notes.py` puts the release's page together fr
 
 The same What's new text is the AltStore / SideStore changelog and the Mac update window's notes.
 
+**Only the compare link.** `Changes: link` (a line of its own, not shown) puts only the compare link in
+place of the folded list, for a release whose list would be too long to read or would name another
+project's work (AltVerZ 1.0.0, after the merged Reflourished history).
+
 **Which apps it updates.** A release that changes only some apps names them in one line,
 `Updates: Windows` (or `iPhone and iPad`, `Mac`, `Windows`, comma-separated; no line means all).
 The publish run moves only those apps' update feeds (the AltStore / SideStore source for iPhone and

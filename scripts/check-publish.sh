@@ -19,6 +19,8 @@ set -euo pipefail
 
 tag="${1:-}"
 replace="${2:-false}"
+# The app version is the profile's (data/profiles/<id>.json), not the VERSION file the merged Reflourished history carries.
+PROFILE="${PROFILE:-altverz}" . scripts/profile.sh
 . scripts/app-version.sh
 tag="${tag:-v$APP_VERSION}"
 
@@ -50,7 +52,7 @@ fi
 case "$state" in
     published)
         [ "$replace" = "true" ] ||
-            fail "$tag is published already. This run would replace its files and update the feeds. Bump VERSION for a new release, or set replace_release to replace this one's files on purpose."
+            fail "$tag is published already. This run would replace its files and update the feeds. Bump the profile's app_version for a new release, or set replace_release to replace this one's files on purpose."
         echo "check-publish: replace_release is on: this run replaces files of the published $tag (tagged ${tag_sha:-?}, this run ${GITHUB_SHA})"
         ;;
     draft)
@@ -58,7 +60,7 @@ case "$state" in
         ;;
     none)
         if [ -n "$tag_sha" ] && [ "$tag_sha" != "$GITHUB_SHA" ]; then
-            fail "the tag $tag exists on $tag_sha without a release, and this run is $GITHUB_SHA. Bump VERSION, or delete the stale tag yourself."
+            fail "the tag $tag exists on $tag_sha without a release, and this run is $GITHUB_SHA. Bump the profile's app_version, or delete the stale tag yourself."
         fi
         echo "check-publish: $tag is new; this run publishes it from $GITHUB_SHA"
         ;;

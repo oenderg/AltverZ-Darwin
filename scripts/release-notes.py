@@ -58,6 +58,8 @@ APPS = [("ios", "iPhone and iPad", ("iphone and ipad", "iphone/ipad", "iphone", 
          ("runtime/win/", "runtime/tools/pvz2-windows", "runtime/tools/pvz2-discord-windows.c",
           "prebuilt/win-", "prebuilt/winsparkle/"))]
 UPDATES = re.compile(r"^updates:(.*)$", re.I | re.M)
+# "Changes: link" keeps only the compare link in place of the folded list of changes.
+CHANGES = re.compile(r"^changes:\s*(.*?)\s*$", re.I | re.M)
 
 
 def notes_file(version):
@@ -69,7 +71,14 @@ def notes_file(version):
 
 
 def whats_new(version):
-    return UPDATES.sub("", notes_file(version)).strip()
+    return CHANGES.sub("", UPDATES.sub("", notes_file(version))).strip()
+
+
+def changes_link_only(version):
+    lines = CHANGES.findall(notes_file(version))
+    if lines and [w.lower() for w in lines] != ["link"]:
+        sys.exit(f"release-notes/{version}.md: the Changes line takes only \"link\"")
+    return bool(lines)
 
 
 def updates(version):
@@ -122,12 +131,15 @@ def git(*args):
     return subprocess.run(["git", "-C", ROOT, *args], capture_output=True, text=True).stdout.strip()
 
 
-def all_changes(tag, since, repo):
+def all_changes(tag, since, repo, link_only=False):
     """The feat/fix/perf commits since the previous tag, grouped; None for the first release."""
     if not since:
         since = git("describe", "--tags", "--abbrev=0", "--exclude", tag, "HEAD")
     if not since:
         return None
+    link = f"**Full changelog:** [{since}...{tag}](https://github.com/{repo}/compare/{since}...{tag})"
+    if link_only:
+        return link
     groups = {kind: [] for kind, _ in GROUPS}
     for line in git("log", "--no-merges", "--format=%h\t%s", f"{since}..HEAD").splitlines():
         sha, subject = line.split("\t", 1)
@@ -136,7 +148,7 @@ def all_changes(tag, since, repo):
             scope = f"{m.group(2)}: " if m.group(2) else ""
             groups[m.group(1)].append(f"- {scope}{m.group(3)} ({sha})")
     parts = [f"**{name}**\n" + "\n".join(groups[kind]) for kind, name in GROUPS if groups[kind]]
-    parts.append(f"**Full changelog:** [{since}...{tag}](https://github.com/{repo}/compare/{since}...{tag})")
+    parts.append(link)
     return "<details>\n<summary>All changes</summary>\n\n" + "\n\n".join(parts) + "\n\n</details>"
 
 
@@ -180,7 +192,7 @@ def page(args):
     footer = footer.replace("{downloads}", downloads(files)).replace("{repo}", args.repo)
     quick = quick_links(files, args.tag, args.repo)
     parts = ([quick] if quick else []) + ["## What's new", whats_new(args.version)]
-    changes = all_changes(args.tag, args.since, args.repo)
+    changes = all_changes(args.tag, args.since, args.repo, changes_link_only(args.version))
     if changes:
         parts.append(changes)
     parts.append(footer)
