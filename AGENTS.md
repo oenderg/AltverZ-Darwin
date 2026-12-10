@@ -6,7 +6,7 @@ a screenshot shows it.
 
 ## What this repo is
 
-PvZ2: AltVerZ 1.8.3f (an Android game mod) running natively on iPhone, iPad and Mac with no
+PvZ2: AltVerZ 1.8.4b (an Android game mod) running natively on iPhone, iPad and Mac with no
 JIT. The game's Android libraries are converted **ahead of time** into signed Mach-O libraries
 (`converter/`), and a small runtime (`runtime/`, derived from Husk) provides the Android
 environment they expect. This repository is based on
@@ -17,9 +17,9 @@ either mod from a profile. Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 build.sh                      the one entry point: APK -> IPA / Mac app / dmg (./build.sh --help)
 converter/                    ELF .so -> signed Mach-O dylib, with the mod's hooks baked in
 VERSION                       Reflourished's app version (the altverz profile carries its own)
-data/game-1.8.3f.json         the supported AltVerZ build: hashes, OBB links, CDN archive
+data/game-1.8.4b.json         the supported AltVerZ build: hashes, OBB links, CDN archive
 data/game-1.4.2.json          Reflourished's build, for the comparison profile
-data/hooks-snowie-1.8.3f.json AltVerZ's 69 inline hooks, recorded once for that build
+data/hooks-snowie-1.8.3f.json AltVerZ's 69 inline hooks, recorded on 1.8.3f (1.8.4b's libraries are the same)
 data/hooks-1.4.2.json         Reflourished's 290 hooks
 data/profiles/                one mod each: package, app identity, mod library, hooks, CDN, feed
 runtime/src/translation-layer-next/   the runtime (bionic libc, JNI, EGL/GLES, audio, loader)
@@ -42,8 +42,8 @@ docs/                         architecture, game notes, testing, releasing
 ## Build and run
 
 ```sh
-./build.sh --profile altverz --mac --apk "AltVerZ_1.8.3f.apk"           # first build: ~1-2 min
-./build.sh --profile altverz --mac --quick --apk "AltVerZ_1.8.3f.apk"   # after editing runtime/: reuses the converted code
+./build.sh --profile altverz --mac --apk "AltVerZ_1.8.4b.apk"           # first build: ~1-2 min
+./build.sh --profile altverz --mac --quick --apk "AltVerZ_1.8.4b.apk"   # after editing runtime/: reuses the converted code
 ```
 
 The app lands in `out/`. `--profile reflourished` builds the comparison mod with its own APK and
@@ -65,7 +65,7 @@ You need the game's APK (the user's own file; never commit it, or the OBB, or an
   private half ([docs/RELEASING.md](docs/RELEASING.md)). Each profile has its own feed; an
   AltVerZ build must never read Reflourished's, and the reverse.
 - **The supported game build is exact.** `build.sh` refuses any other `libPVZ2.so` and
-  `libSnowie.so`. Every game address in the driver (`GUEST_*`) is valid for 1.8.3f only:
+  `libSnowie.so`. Every game address in the driver (`GUEST_*`) is valid for 1.8.3f and 1.8.4b (the same libPVZ2) only:
   [docs/GAME-NOTES.md](docs/GAME-NOTES.md), and for a new version
   [docs/NEW-GAME-VERSION.md](docs/NEW-GAME-VERSION.md).
 - **Do not resize the game while it starts.** A new screen size before `tl_pvz2_started()` crashes
@@ -77,7 +77,7 @@ You need the game's APK (the user's own file; never commit it, or the OBB, or an
   never change the real defaults domains. Background launches skip the old-settings import
   unless `TL_PVZ2_IMPORT_FROM` names a test source domain.
 - The app version comes from the profile (`altverz`: 0.1.0, its own line); `VERSION` is the
-  Reflourished fallback. The game version comes from `data/game-1.8.3f.json`. Build numbers are
+  Reflourished fallback. The game version comes from `data/game-1.8.4b.json`. Build numbers are
   `major*10000 + minor*100 + patch`; slim and full share a number. Release names and the
   prerelease workflow are in [docs/RELEASING.md](docs/RELEASING.md).
 - Commit titles: Conventional Commits (`fix(mac): ...`, `feat(keys): ...`, `docs: ...`).

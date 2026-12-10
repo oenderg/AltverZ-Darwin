@@ -31,7 +31,7 @@ hand still works.
 ## Build
 
 ```sh
-./build.sh --profile altverz --apk "AltVerZ_1.8.3f.apk" --obb "main.675.com.ea.game.pvz2_auz.obb" --mac
+./build.sh --profile altverz --apk "AltVerZ_1.8.4b.apk" --obb "main.675.com.ea.game.pvz2_auz.obb" --mac
 ./build.sh --profile reflourished --apk "PvZ2 Reflourished 1.4.2.apk" --obb "main.675.com.ea.game.pvz2_rfl.obb" --mac
 ```
 

@@ -2,25 +2,10 @@
 
 The apps support exactly one build of the game's code at a time. A new AltVerZ (or Reflourished)
 release can change any of the four libraries; how much work it is depends on which ones changed.
-AltVerZ 1.8.3f and Reflourished 1.4.2 are the same EA 8.3.0 engine: their `libPVZ2.so` differs only
+AltVerZ 1.8.3f and 1.8.4b (the same four libraries) and Reflourished 1.4.2 are the same EA 8.3.0 engine: their `libPVZ2.so` differs only
 in the build id and five rodata strings, so the addresses below hold for both.
 
 ## 1. See what changed
-
-### Scheduled update watcher
-
-`.github/workflows/watch-game.yml` checks every six hours and can be run manually. It reads
-only the small `liblatesttimerelease` and `live/latest.json` feeds linked below, comparing the
-library SHA-256 and the OBB hash, size and full URL with the sole `data/game-*.json` pin.
-It opens one `game-update` issue for changed values not already reported in an open labeled
-issue. Keep the label and hidden identity markers for deduplication. Unreachable or malformed
-feeds are logged and skipped. No game files are downloaded and no pins are changed.
-
-Run `python3 scripts/watch-game.py --dry-run` locally, or add `--pin path/to/copy.json` to test
-another pin without editing the repository. Dry runs never contact GitHub. Normal unchanged
-runs are silent. The workflow grants only `issues: write` and serializes runs to avoid duplicates.
-There is no separate APK/version signal in these feeds: they detect new releases when their
-library or OBB changes, but an APK-only release with identical live data needs a manual check.
 
 ### Compare the libraries
 
@@ -29,7 +14,7 @@ unzip -o -q new.apk 'lib/arm64-v8a/*.so' -d new
 shasum -a 256 new/lib/arm64-v8a/*.so
 ```
 
-Compare with `libs_sha256` in the profile's data file (`data/game-1.8.3f.json` for AltVerZ,
+Compare with `libs_sha256` in the profile's data file (`data/game-1.8.4b.json` for AltVerZ,
 `data/game-1.4.2.json` for Reflourished).
 
 - **Only the mod library changed** (`libSnowie.so` or `libRFLib.so`; the mod's own code): the
@@ -42,7 +27,7 @@ Compare with `libs_sha256` in the profile's data file (`data/game-1.8.3f.json` f
 
 ## 2. The game data file
 
-Copy the profile's current data file (`data/game-1.8.3f.json`) to `data/game-<version>.json` and
+Copy the profile's current data file (`data/game-1.8.4b.json`) to `data/game-<version>.json` and
 fill in: `version`, `obb_name`, `cdn_url` (the mod's CDN archive), `libs_sha256` (all four),
 `apk_sha256`, `obb_sha256`, `obb_size`, `obb_urls` (the mod's own OBB releases). The app identity
 and the mod library are in `data/profiles/<id>.json`; point its `game_data` at the new file

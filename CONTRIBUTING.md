@@ -7,7 +7,7 @@ request looks like. If you use an AI agent, point it at [AGENTS.md](AGENTS.md).
 
 - A Mac with Apple silicon and Xcode (with its iOS platform, for iPhone/iPad builds), python3,
   about 8 GB free.
-- The **PvZ2 AltVerZ 1.8.3f APK** from the mod's official downloads. `build.sh` checks that it
+- The **PvZ2 AltVerZ 1.8.4b APK** from the mod's official downloads. `build.sh` checks that it
   is exactly that build. The game's OBB (about 1.1 GB) is downloaded for you, or by the slim apps
   themselves.
 - For trying things on an iPhone/iPad: a sideloader (AltStore, SideStore, Sideloadly, LiveContainer)
@@ -16,9 +16,9 @@ request looks like. If you use an AI agent, point it at [AGENTS.md](AGENTS.md).
 ## The loop
 
 ```sh
-./build.sh --profile altverz --mac --apk "AltVerZ_1.8.3f.apk"           # first time: converts the game's code
+./build.sh --profile altverz --mac --apk "AltVerZ_1.8.4b.apk"           # first time: converts the game's code
 # ... edit runtime/ ...
-./build.sh --profile altverz --mac --quick --apk "AltVerZ_1.8.3f.apk"   # rebuilds the app only, in seconds
+./build.sh --profile altverz --mac --quick --apk "AltVerZ_1.8.4b.apk"   # rebuilds the app only, in seconds
 ```
 
 - `--quick` reuses the converted libraries in `out/.work`. Drop it when you change `converter/` or
@@ -35,7 +35,7 @@ request looks like. If you use an AI agent, point it at [AGENTS.md](AGENTS.md).
   PvZ2 AltVerZ). Each launch starts a new one; the run before is `pvz2.previous.log` next to it.
 
 AltVerZ's app version is in `data/profiles/altverz.json`; the game version is in
-`data/game-1.8.3f.json`. Local file names stay the same. For versioned release names and packaging,
+`data/game-1.8.4b.json`. Local file names stay the same. For versioned release names and packaging,
 see [docs/RELEASING.md](docs/RELEASING.md). `--profile reflourished` builds the base mod for
 comparison; it is not what this repository publishes.
 

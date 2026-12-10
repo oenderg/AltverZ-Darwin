@@ -1,4 +1,4 @@
-# Game notes (PvZ2 8.3.0; recorded on Reflourished 1.4.2, shared with AltVerZ 1.8.3f)
+# Game notes (PvZ2 8.3.0; recorded on Reflourished 1.4.2, shared with AltVerZ 1.8.3f and 1.8.4b)
 
 What the game does that is not obvious, and the places in its code the driver relies on. Every
 address here is a **guest virtual address in `libPVZ2.so` of the 1.4.2 build** (the one
@@ -660,6 +660,5 @@ R02 (built 2026-11-17 15:09, SHA-256 `74e44939...`, timestamp 1794958564) asks f
 sites again (a `HUSK_HOOK_TRACE=1` Mac run, `aot-hook-sites.py --check`); its strings add
 `ZombieSolarSageEnlightened`. The mod's content updates (its CDN pushes) need no new build: the
 game downloads `mc_<version>.json` and `<version>.main.tar` from the mod's server at every start.
-A build pins one library (`mod_lib` in `data/game-<version>.json`, put into a copy of the APK by
-`scripts/mod-lib.py`). The link names only the newest file, so a build that wants a given one
-needs its own copy.
+Reflourished's own repository pins one library per build (its `scripts/mod-lib.py`). The link
+names only the newest file, so a build that wants a given one needs its own copy.

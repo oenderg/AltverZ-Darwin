@@ -1,6 +1,6 @@
 <h1 align="center">AltVerZ-Darwin</h1>
 
-<p align="center"><b>PvZ2: AltVerZ 1.8.3f natively on iPhone, iPad, Mac and Windows.</b><br>No jailbreak, no JIT, no emulator.</p>
+<p align="center"><b>PvZ2: AltVerZ 1.8.4b natively on iPhone, iPad, Mac and Windows.</b><br>No jailbreak, no JIT, no emulator.</p>
 
 <p align="center">
 The mod's Android code is converted ahead of time into ordinary, signed Apple code (on Windows it
@@ -11,7 +11,7 @@ full screen, at your display's refresh rate, with sound, saves and the mod's own
 <p align="center">
   <a href="https://github.com/oenderg/AltverZ-Darwin/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/oenderg/AltverZ-Darwin?include_prereleases&label=latest&color=8a3ffc"></a>
   <a href="https://github.com/oenderg/AltverZ-Darwin/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/oenderg/AltverZ-Darwin/total?color=e0702c"></a>
-  <img alt="Game version" src="https://img.shields.io/badge/PvZ2%20AltVerZ-1.8.3f-2ea44f">
+  <img alt="Game version" src="https://img.shields.io/badge/PvZ2%20AltVerZ-1.8.4b-2ea44f">
   <img alt="iPhone and iPad" src="https://img.shields.io/badge/iOS%20%26%20iPadOS-15.5%2B-0a84ff?logo=apple&logoColor=white">
   <img alt="Mac" src="https://img.shields.io/badge/macOS-14%2B%20·%20Apple%20silicon-0a84ff?logo=apple&logoColor=white">
   <a href="https://github.com/oenderg/AltverZ-Darwin/releases"><img alt="Windows" src="https://img.shields.io/badge/Windows-10%20%26%2011%20·%20x64%20%26%20ARM64-0078d4?logo=windows&logoColor=white"></a>
@@ -113,7 +113,7 @@ iPad, inside **PvZ2 AltVerZ** → `data` in the Files app), with the app closed.
 
 ## Build it yourself
 
-You need the **PvZ2 AltVerZ 1.8.3f** APK from the mod's official download. You don't need the
+You need the **PvZ2 AltVerZ 1.8.4b** APK from the mod's official download. You don't need the
 OBB: the build downloads it from the mod's own link by itself and checks it. To use your own
 copy instead, pass it with `--obb` (or the workflow's OBB link).
 
@@ -132,7 +132,7 @@ Needs Xcode (with its iOS platform) and about 8 GB of free space.
 ```sh
 git clone https://github.com/oenderg/AltverZ-Darwin
 cd AltverZ-Darwin
-./build.sh --profile altverz --apk "AltVerZ_1.8.3f.apk" --slim
+./build.sh --profile altverz --apk "AltVerZ_1.8.4b.apk" --slim
 ```
 
 The results land in `out/`. Add `--ios` or `--mac` to build just one of them; leave out `--slim`

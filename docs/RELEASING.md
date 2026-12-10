@@ -18,8 +18,8 @@ Actions > **Build** > Run workflow, with:
 
 | Input | Meaning |
 |---|---|
-| `apk_url` | a link to the PvZ2 AltVerZ 1.8.3f APK (direct, Google Drive or MEGA); empty = the repository's own copy (below) |
-| `obb_url` | optional; empty = the game's own 1.8.3f OBB named in `data/game-1.8.3f.json` (only needed for full builds) |
+| `apk_url` | a link to the PvZ2 AltVerZ 1.8.4b APK (direct, Google Drive or MEGA); empty = the repository's own copy (below) |
+| `obb_url` | optional; empty = the game's own 1.8.4b OBB named in `data/game-1.8.4b.json` (only needed for full builds) |
 | `platforms` | All (default), iPhone/iPad and Mac, or one of iPhone/iPad, Mac, Windows |
 | `variants` | Slim and full (default), Slim, or Full |
 | `publish` | publish the prerelease and update the AltStore source and Mac feed; off = build only |
@@ -37,17 +37,12 @@ remains the fallback for a build without a profile.
 repository keeps the APK as an asset of a **draft** release named "Build inputs (never publish)"
 (tag `build-inputs`, which a draft does not create). A draft is visible only to people with write
 access to the repository, and to the workflow's own token, so nothing is published. The workflow
-downloads `PvZ2-AltVerZ-1.8.3f.apk` from it when `apk_url` is empty. The draft also holds the CDN archive
-(`1.8.3f.main.tar`; the mod's live-content host no longer serves it, so every build takes this copy) and the
+downloads `PvZ2-AltVerZ-1.8.4b.apk` from it when `apk_url` is empty. The draft also holds the CDN archive
+(`1.8.4b.main.tar`; the mod's live-content host has gone unanswered (HTTP 404) for weeks at a time, so every build takes this copy) and the
 two Windows ANGLE builds named in `runtime/win/ANGLE_ZIPS` (`angle-windows-x64-*.zip`,
 `angle-windows-arm64-*.zip`). For a new game version, attach
 its APK to that draft (Releases > the draft > Edit). **Never publish it.** A fork has no such draft:
 it passes a link.
-
-The same draft keeps the mod's library a game version pins, as `libRFLib-<mod_lib version>.so`
-(for example `libRFLib-1.5.0-R00.so`; `data/game-<version>.json`, `mod_lib`). The mod's own link
-only serves its newest library, so without the kept copy a build fails as soon as the mod
-publishes another one. A local build takes the file with `./build.sh --mod-lib <file>`.
 
 The run uses GitHub's `xcode-27` runner (Xcode 27, the same SDK as a local build; a preview image, so a run can queue); expect the better part of an hour the first time. For both
 variants it builds slim first, packages it, removes intermediate bundles, then builds full with
@@ -76,7 +71,7 @@ write). The `site` workflow does the same for a change to the icon or the AltSto
 for a release published from the releases page; without the message the site catches up at its daily rebuild.
 How the Windows files are made and updated: [windows-shipping.md](windows-shipping.md).
 
-For example: `PvZ2-AltVerZ-1.8.3f-Darwin-0.1.0-iOS.ipa`. Slim is a small download; the app
+For example: `PvZ2-AltVerZ-1.8.4b-Darwin-0.1.0-iOS.ipa`. Slim is a small download; the app
 downloads the game's data (about 1.1 GB) on first launch. Full has the data inside, for an offline
 first launch. Selecting one platform or variant publishes just those files.
 
@@ -142,7 +137,7 @@ signs the slim Mac DMG and commits the AltVerZ Mac update feed `sparkle/appcast.
 
 ## Versions
 
-- `data/profiles/altverz.json` holds AltVerZ's app version (`0.1.0`). `data/game-1.8.3f.json`
+- `data/profiles/altverz.json` holds AltVerZ's app version (`0.1.0`). `data/game-1.8.4b.json`
   holds the game's version. The `reflourished` profile still uses `VERSION` and
   `data/game-1.4.2.json` for local comparison builds; it is not what this workflow publishes.
 - Both apps use the profile's version for `CFBundleShortVersionString` and the game's for

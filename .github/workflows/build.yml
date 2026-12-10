@@ -4,11 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       apk_url:
-        description: "Link to the PvZ2 AltVerZ 1.8.3f APK (direct, Google Drive or MEGA; Windows takes direct links only); empty: this repository's build-inputs draft release"
+        description: "Link to the PvZ2 AltVerZ 1.8.4b APK (direct, Google Drive or MEGA; Windows takes direct links only); empty: this repository's build-inputs draft release"
         required: false
         default: ""
       obb_url:
-        description: "Link to the OBB; empty: the game's own 1.8.3f OBB from data/game-1.8.3f.json"
+        description: "Link to the OBB; empty: the game's own 1.8.4b OBB from data/game-1.8.4b.json"
         required: false
         default: ""
       platforms:
@@ -145,7 +145,7 @@ jobs:
           echo "apk=$PWD/inputs/$name" >> "$GITHUB_OUTPUT"
 
       - name: The CDN archive
-        # The mod's live-content host no longer serves it (HTTP 404), so the repository keeps its own
+        # The mod's live-content host has gone unanswered (HTTP 404) for weeks at a time, so the repository keeps its own
         # copy beside the APK, in the draft release "build-inputs" (docs/RELEASING.md).
         id: cdn
         env:

@@ -8,9 +8,9 @@ PvZ2-AltVerZ-<game>-Darwin-<version>-Windows-x64.zip
 ```
 
 Each holds the program, ANGLE (`libEGL.dll`, `libGLESv2.dll` and `d3dcompiler_47.dll`),
-`Game/pvz2.apk`, `Game/1.8.3f.main.tar`, the level key label font
+`Game/pvz2.apk`, `Game/1.8.4b.main.tar`, the level key label font
 (`level-ui.ttf`) and a README. Neither zip carries the game's OBB (1.1 GB): the
-first start downloads it from the Mac build's own link (`the profile's game manifest (`data/game-1.8.3f.json`)`'s
+first start downloads it from the Mac build's own link (`the profile's game manifest (`data/game-1.8.4b.json`)`'s
 first `obb_urls` entry) into the data folder, checking its size and sha256, with a
 progress window and a Try Again after a failure. No MSYS2 or
 llvm-mingw installation is needed on the player's PC: everything the programs import
@@ -24,12 +24,12 @@ beyond Windows' own DLLs travels in the zip.
 - `config\pvz2-config`, the game's own options and tutorial state;
 - `pvz2-reminders.tsv` and `nimble-persistence.tsv`;
 - the saves, under `sdcard\Android\data\com.ea.game.pvz2_auz\files\...`, including
-  `No_Backup\CDN.1.8.3f`.
+  `No_Backup\CDN.1.8.4b`.
 
 `%LOCALAPPDATA%\PvZ2 AltVerZ` is the big folder that can be made again on this PC:
 
 - the OBB under `sdcard\Android\obb\...`;
-- `No_Backup\1.8.3f.main.tar`;
+- `No_Backup\1.8.4b.main.tar`;
 - the x64 translation cache and `cache\`;
 - `pvz2.log` and `pvz2.previous.log` (the run before).
 
@@ -127,12 +127,12 @@ way.)
       <sparkle:shortVersionString>1.3.1</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>10.0</sparkle:minimumSystemVersion>
       <description><![CDATA[<p>What's new...</p>]]></description>
-      <enclosure url="https://github.com/oenderg/AltverZ-Darwin/releases/download/v1.3.1/PvZ2-AltVerZ-1.8.3f-Darwin-1.3.1-Windows-Setup.exe"
+      <enclosure url="https://github.com/oenderg/AltverZ-Darwin/releases/download/v1.3.1/PvZ2-AltVerZ-1.8.4b-Darwin-1.3.1-Windows-Setup.exe"
                  length="120182790" type="application/octet-stream"
                  sparkle:edSignature="..."
                  sparkle:os="windows-x64"
                  sparkle:installerArguments="/SILENT /SP- /NOICONS"/>
-      <enclosure url="https://github.com/oenderg/AltverZ-Darwin/releases/download/v1.3.1/PvZ2-AltVerZ-1.8.3f-Darwin-1.3.1-Windows-Setup.exe"
+      <enclosure url="https://github.com/oenderg/AltverZ-Darwin/releases/download/v1.3.1/PvZ2-AltVerZ-1.8.4b-Darwin-1.3.1-Windows-Setup.exe"
                  length="120182790" type="application/octet-stream"
                  sparkle:edSignature="..."
                  sparkle:os="windows-arm64"
@@ -158,7 +158,7 @@ key is in the owner's login keychain and in the Actions secret `SPARKLE_PRIVATE_
 Signing on a Mac, with the Sparkle build the Mac app already fetches:
 
 ```sh
-sig="$(<sparkle>/bin/sign_update --ed-key-file <key file> PvZ2-AltVerZ-1.8.3f-Darwin-1.3.1-Windows-Setup.exe)"
+sig="$(<sparkle>/bin/sign_update --ed-key-file <key file> PvZ2-AltVerZ-1.8.4b-Darwin-1.3.1-Windows-Setup.exe)"
 ```
 
 Signing on Windows, with `winsparkle-tool` from the release (`bin\winsparkle-tool.exe sign

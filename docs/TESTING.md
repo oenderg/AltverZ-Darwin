@@ -421,7 +421,7 @@ The iPhone's screen (the Dynamic Island, the rounded corners) without an iPhone,
 Apple-silicon Mac with Xcode's iOS Simulator and an iOS runtime installed:
 
 ```sh
-./build.sh --profile altverz --ios-sim --slim --apk "AltVerZ_1.8.3f.apk"
+./build.sh --profile altverz --ios-sim --slim --apk "AltVerZ_1.8.4b.apk"
 ```
 
 This builds `out/PvZ2-AltVerZ-sim.app`, ad-hoc signed with no entitlements (a signature
@@ -485,7 +485,7 @@ runtime/win/build-win.sh game-portable     # out/win-altverz-portable/PvZ2 AltVe
 ```
 
 Put the exe in a folder with `libEGL.dll`, `libGLESv2.dll`, `d3dcompiler_47.dll`, `level-ui.ttf` and
-`Game/pvz2.apk` (and `Game/1.8.3f.main.tar` for the live-content fallback), and the OBB under
+`Game/pvz2.apk` (and `Game/1.8.4b.main.tar` for the live-content fallback), and the OBB under
 `<data>/sdcard/Android/obb/com.ea.game.pvz2_auz/`; start it with `TL_DATA=<data>` set so it keeps its
 files there. The x64 program is built in MSYS2's CLANG64 shell (`runtime/win/x64/build-x64.sh`, with the
 ScarletNX library from `runtime/win/x64/scarletnx/build-scarletnx.sh` and the generated
