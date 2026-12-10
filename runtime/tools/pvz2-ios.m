@@ -11,7 +11,7 @@
  * UIFileSharingEnabled is set, which this app's Info.plist does):
  *
  *   Documents/pvz2.apk                              the APK
- *   Documents/obb/main.675.com.ea.game.pvz2_rfl.obb the OBB (found beside the APK)
+ *   Documents/obb/main.675.<package>.obb the OBB (found beside the APK)
  *
  * Writable state goes to Documents/data. Logs go to Documents/pvz2.log.
  *

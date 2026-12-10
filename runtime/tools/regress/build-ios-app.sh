@@ -5,7 +5,7 @@
 #
 #   tools/regress/build-ios-app.sh [out-dir]
 #
-# VERSION sets the app version; data/game-1.5.0.json sets the game version.
+# The profile sets the app version (app_version) and the game version (its game data file).
 # APP_BUILD overrides the build number (default: major*10000 + minor*100 + patch).
 # BUNDLE_ID overrides the public ID for a development provisioning profile.
 #

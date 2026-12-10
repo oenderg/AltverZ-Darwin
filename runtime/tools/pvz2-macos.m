@@ -391,7 +391,7 @@ static NSString *stage_cdn_tar(void)
  * the iPad's slim app does (pvz2-ios.m), in a window of its own.
  *
  * It goes where the game looks first: the data folder's
- * sdcard/Android/obb/com.ea.game.pvz2_rfl/ (the bundle's Game/obb is the fallback,
+ * sdcard/Android/obb/<package>/ (the bundle's Game/obb is the fallback,
  * and a full app that carries the OBB never downloads). An OBB there whose size is
  * not the one the app names is another version's: it is downloaded again. A test
  * can point the links elsewhere: TL_PVZ2_OBB_URLS (space-separated). */
@@ -743,7 +743,7 @@ static void adopt_bundled_obb(void)
 static PVZ2ObbDownload *g_obb_download;
 
 /* The guest's libraries, converted ahead of time. The loader takes the directory and
- * finds libPVZ2.dylib, libRFLib.dylib, libc++_shared.dylib and libNimble.dylib there,
+ * finds libPVZ2.dylib, the mod library (libSnowie.dylib), libc++_shared.dylib and libNimble.dylib there,
  * with the .facts file beside each: that file is the symbol map, and without it the
  * driver cannot ask for a name. */
 static NSString *stage_aot_dylibs(void)

@@ -10,7 +10,7 @@
 #
 # game is the installed build: it links WinSparkle from prebuilt/winsparkle/x64 and carries
 # the feed and key (SPARKLE_FEED_URL, SPARKLE_PUBLIC_KEY override them for a test). game-portable
-# has no updater and writes to <out folder>-portable. APP_VERSION overrides VERSION.
+# has no updater and writes to <out folder>-portable. APP_VERSION overrides the profile's app_version.
 set -e
 R="$(cd "$1" && pwd)"; SNX="$(cd "$2" && pwd)"; Z="$(cd "$3" && pwd)"; OUT="$4"; target="${5:-starttest}"
 H="$R/win"; N="$R/src/translation-layer-next"; T="$R/src/translation-layer"; X="$H/x64"

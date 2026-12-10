@@ -13,7 +13,7 @@ APP="$1" DMG="$2"
 NAME="$(basename "$APP" .app)"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/.." && pwd)"
-# build.sh exports PROFILE; a standalone call means Reflourished, as before.
+# build.sh exports PROFILE; a standalone call means the default profile (scripts/profile.sh).
 . "$ROOT/scripts/profile.sh"
 
 rm -f "$DMG"

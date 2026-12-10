@@ -3,7 +3,7 @@
 #
 #   scripts/check-repo.sh
 #
-# - the release notes for VERSION exist;
+# - the release notes for the profile's app version exist;
 # - the game version (data/game-<version>.json) is the one build.sh, the runtime, the version
 #   script and the README use, including the README badge's link to the mod's changelog (and a
 #   warning when the Windows smoke test has no picture for it);

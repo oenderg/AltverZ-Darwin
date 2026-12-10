@@ -11,7 +11,7 @@
 #     the smoke test (a run that skipped it is no source).
 #   - Its commit is this one or an ancestor of it, and every file changed since then is one that no
 #     build reads (ALLOWED below): Markdown text and the feeds the publish job rewrites. Anything
-#     else (code, VERSION, the workflow, the icon, the update key) needs a new run.
+#     else (code, the profile, the workflow, the icon, the update key) needs a new run.
 #   - It still has this version's release files (run files expire).
 set -euo pipefail
 

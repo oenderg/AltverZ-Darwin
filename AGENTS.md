@@ -16,7 +16,6 @@ either mod from a profile. Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 ```
 build.sh                      the one entry point: APK -> IPA / Mac app / dmg (./build.sh --help)
 converter/                    ELF .so -> signed Mach-O dylib, with the mod's hooks baked in
-VERSION                       Reflourished's app version (the altverz profile carries its own)
 data/game-1.8.4b.json         the supported AltVerZ build: hashes, OBB links, CDN archive
 data/game-1.4.2.json          Reflourished's build, for the comparison profile
 data/hooks-snowie-1.8.3f.json AltVerZ's 69 inline hooks, recorded on 1.8.3f (1.8.4b's libraries are the same)
@@ -76,8 +75,7 @@ You need the game's APK (the user's own file; never commit it, or the OBB, or an
   capture your test window only (TESTING.md). Use a test `BUNDLE_ID` for settings writes;
   never change the real defaults domains. Background launches skip the old-settings import
   unless `TL_PVZ2_IMPORT_FROM` names a test source domain.
-- The app version comes from the profile (`altverz`: 1.0.0, its own line); `VERSION` is the
-  Reflourished fallback. The game version comes from `data/game-1.8.4b.json`. Build numbers are
+- The app version comes from the profile (`altverz`: 1.0.0, its own line). The game version comes from `data/game-1.8.4b.json`. Build numbers are
   `major*10000 + minor*100 + patch`; slim and full share a number. Release names and the
   prerelease workflow are in [docs/RELEASING.md](docs/RELEASING.md).
 - Commit titles: Conventional Commits (`fix(mac): ...`, `feat(keys): ...`, `docs: ...`).

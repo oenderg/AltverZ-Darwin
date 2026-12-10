@@ -12,6 +12,7 @@
 #endif
 
 #include "husk-tl-pvz2.h"
+#include "pvz2-profile.h"
 
 void tl_log_line(const char *fmt, ...);
 
@@ -79,7 +80,7 @@ static void pvz2_notifications_init(void)
 {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        pvz2_notification_queue = dispatch_queue_create("io.reflourished.pvz2.notifications", DISPATCH_QUEUE_SERIAL);
+        pvz2_notification_queue = dispatch_queue_create(PVZ2_PROFILE_BUNDLE_ID ".notifications", DISPATCH_QUEUE_SERIAL);
         pvz2_pending_reminders = [NSMutableDictionary dictionary];
         pvz2_channel_sounds = [NSMutableDictionary dictionary];
         pvz2_logged_dropped_repeats = [NSMutableSet set];

@@ -588,7 +588,7 @@ static void file_picker_show(picker_request *r)
         if (SUCCEEDED(hr)) hr = dialog->lpVtbl->SetOptions(dialog, options | FOS_FORCEFILESYSTEM |
             FOS_NOCHANGEDIR | FOS_PATHMUSTEXIST | (importing ? FOS_FILEMUSTEXIST : FOS_OVERWRITEPROMPT));
         if (SUCCEEDED(hr)) hr = dialog->lpVtbl->SetTitle(dialog,
-            importing ? L"Import into PvZ2 Reflourished" : L"Export from PvZ2 Reflourished");
+            importing ? L"Import into " PVZ2_PROFILE_APP_NAME : L"Export from " PVZ2_PROFILE_APP_NAME);
         if (SUCCEEDED(hr) && !importing) hr = dialog->lpVtbl->SetFileName(dialog, r->suggested);
         if (SUCCEEDED(hr) && r->kind == TL_PVZ2_PICK_IMPORT_ZIP) {
             COMDLG_FILTERSPEC filter = { L"Quests zip (*.zip)", L"*.zip" };

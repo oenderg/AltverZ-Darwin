@@ -30,7 +30,7 @@ on:
         type: boolean
         default: false
       release_tag:
-        description: "Release tag (leave empty: v<VERSION>)"
+        description: "Release tag (leave empty: v<the profile's app_version>)"
         required: false
         default: ""
       skip_smoke:

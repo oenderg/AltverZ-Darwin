@@ -10,9 +10,9 @@
 #
 #   PROFILE=altverz . scripts/profile.sh
 #
-# Without a profile the build is Reflourished's, exactly as before.
+# Without one it is AltVerZ's, the mod this repository publishes; `reflourished` is the comparison.
 ROOT="${ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-PROFILE="${PROFILE:-reflourished}"
+PROFILE="${PROFILE:-altverz}"
 PROFILE_FILE="$ROOT/data/profiles/$PROFILE.json"
 [ -f "$PROFILE_FILE" ] || { echo "no mod profile at $PROFILE_FILE" >&2; return 1 2>/dev/null || exit 1; }
 

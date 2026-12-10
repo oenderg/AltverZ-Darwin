@@ -2,7 +2,7 @@
 
 What the game does that is not obvious, and the places in its code the driver relies on. Every
 address here is a **guest virtual address in `libPVZ2.so` of the 1.4.2 build** (the one
-`data/game-1.5.0.json` pins); a different build moves them all ([NEW-GAME-VERSION.md](NEW-GAME-VERSION.md)).
+`data/game-1.4.2.json` pins, and AltVerZ 1.8.4b's libPVZ2 has the same addresses); a different build moves them all ([NEW-GAME-VERSION.md](NEW-GAME-VERSION.md)).
 The driver turns them into callable pointers with `guest_code()` (code) and
 `tl_aot_guest_data_ptr_any()` (data, e.g. vtables), and calls the game only on its own thread,
 through a guard that turns a fault into a log line instead of a crash.

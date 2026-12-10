@@ -19,7 +19,7 @@ time by the runtime's ELF loader (`husk-tl-ld.c`), with no conversion step. Work
   objects, jmp_buf, z_stream, errno values and open() flags are all converted.
 - **Assembly** in the shared files spells symbols with `TL_ASM_NAME` (no underscore on COFF).
 
-## The game program (`PvZ2 Reflourished.exe`)
+## The game program (`PvZ2 AltVerZ.exe`)
 
 `runtime/win/build-win.sh game` builds the installed program from the shared driver, the Windows
 host (`runtime/tools/pvz2-windows.c`), the settings window
@@ -28,7 +28,7 @@ host (`runtime/tools/pvz2-windows.c`), the settings window
 zip's program: the same sources with no updater at all. The installed one links WinSparkle
 (`prebuilt/winsparkle/arm64`, fetched by `runtime/win/fetch-winsparkle.sh`) and needs
 `WinSparkle.dll` beside it; the portable one neither links nor ships it. Both need `libEGL.dll`
-and `libGLESv2.dll` (ANGLE) beside them, and `Game/pvz2.apk` (with `Game/1.5.0.main.tar` when
+and `libGLESv2.dll` (ANGLE) beside them, and `Game/pvz2.apk` (with `Game/1.8.4b.main.tar` when
 the APK is the slim one).
 
 The x64 program (`runtime/win/x64/build-x64.sh`) takes the same `game`/`game-portable` targets
@@ -122,10 +122,10 @@ It is MPL 2.0 with some MIT-covered files; the license texts arrive with the fet
 
 | What | Normal | Portable (`portable` beside the .exe) |
 |---|---|---|
-| Settings file | `%APPDATA%\PvZ2 Reflourished\settings.ini` | `<exe>\data\settings.ini` |
-| The game's state: config, reminders, Nimble | `%APPDATA%\PvZ2 Reflourished` (`config\pvz2-config`, `pvz2-reminders.tsv`, `nimble-persistence.tsv`) | `<exe>\data` |
-| The game's saves (`/sdcard/Android/data/<pkg>`) | `%APPDATA%\PvZ2 Reflourished\sdcard\Android\data\<pkg>` | `<exe>\data\sdcard\Android\data\<pkg>` |
-| Game data: the OBB, the CDN archive, the x64 translation cache, `pvz2.log`, `cache\` | `%LOCALAPPDATA%\PvZ2 Reflourished` | `<exe>\data` |
+| Settings file | `%APPDATA%\PvZ2 AltVerZ\settings.ini` | `<exe>\data\settings.ini` |
+| The game's state: config, reminders, Nimble | `%APPDATA%\PvZ2 AltVerZ` (`config\pvz2-config`, `pvz2-reminders.tsv`, `nimble-persistence.tsv`) | `<exe>\data` |
+| The game's saves (`/sdcard/Android/data/<pkg>`) | `%APPDATA%\PvZ2 AltVerZ\sdcard\Android\data\<pkg>` | `<exe>\data\sdcard\Android\data\<pkg>` |
+| Game data: the OBB, the CDN archive, the x64 translation cache, `pvz2.log`, `cache\` | `%LOCALAPPDATA%\PvZ2 AltVerZ` | `<exe>\data` |
 
 `TL_DATA` overrides all of it for tests: everything (settings, saves, game data) goes in that
 one folder, so a scripted run touches nothing else. The log, `pvz2.log`, is in the game data
@@ -173,7 +173,7 @@ loads anything. The named mutex is keyed by the data folder's lowercased absolut
 TL_DATA or portable folder is a different game and can run beside the normal one.
 
 The normal installed process, its windows and its Start menu/desktop shortcuts use
-`io.github.oenderg.reflourished`. Portable builds and explicit `--data`/`TL_DATA` runs append
+`io.github.oenderg.altverz`. Portable builds and explicit `--data`/`TL_DATA` runs append
 the data-folder key to that identity; the download, preparing, game and Settings windows
 explicitly keep it. Each identity has its own taskbar group and jump list, whose task links
 name that executable and data folder. The list is committed once at startup, before the OBB
@@ -264,9 +264,9 @@ that link without opening it, as on the Mac, for tests.
 
 A Windows zip carries no OBB (the game's 1.3 GB of assets), so the first start downloads it
 before the game runs, as the Mac and iPad slim apps do: from the link in
-`runtime/win/pvz2-obb-win.h` (the first `obb_urls` entry in `data/game-1.5.0.json`, which the
+`runtime/win/pvz2-obb-win.h` (the first `obb_urls` entry in `data/game-1.8.4b.json`, which the
 Mac build writes into its Info.plist), checked against the same size and sha256, and put in
-`<data>/sdcard/Android/obb/com.ea.game.pvz2_rfl/` through a `.part` file and an atomic move.
+`<data>/sdcard/Android/obb/com.ea.game.pvz2_auz/` through a `.part` file and an atomic move.
 A small window shows the progress and a Cancel button; a failure explains itself and offers
 Try Again, which resumes a stopped download with a Range request. The window needs about
 256 MB more than the OBB free; an old copy is removed first when space is short. The checks
@@ -299,8 +299,8 @@ UTF-8 for Windows' narrow file APIs so the driver's paths retain Unicode names.
 
 ## Live content
 
-`husk-tl-cdn-win.c` fetches the live content over WinHTTP from the project's own CDN
-(`https://reflourished.ducnguyen.org/cdn/1.5.0.main.tar`), with the Mac client's rules:
+`husk-tl-cdn-win.c` fetches the live content over WinHTTP from the mod's CDN
+(`https://possthree.pythonanywhere.com//main.tar.8.3`), with the Mac client's rules:
 only that host on https port 443, no redirects, 30 s without data and 60 s in total, the
 server's `Date` required, and the body must be a complete gzip archive before it replaces
 the saved copy atomically. A failed fetch answers with the saved archive dated now.
@@ -392,13 +392,13 @@ are forced merely to inflate a counter.
 
 ## The installer
 
-`out/win-installer/PvZ2-Reflourished-<game>-Darwin-<version>-Windows-Setup.exe` is the setup program: one
+`out/win-installer/PvZ2-AltVerZ-<game>-Darwin-<version>-Windows-Setup.exe` is the setup program: one
 file for both architectures. On ARM64 Windows it installs the ARM64 program, everywhere else
 the x64 one. It is made with Inno Setup 7 on Windows (the release workflow, or a PC):
 `runtime/win/installer/build-installer.sh` stages both trees and (with `--zip`) writes the file
 to carry them to a PC, and
 `runtime/win/installer/build-installer.cmd` runs `pvz2.iss` on it. It installs for the current
-user without an administrator prompt into `%LOCALAPPDATA%\Programs\PvZ2 Reflourished`, makes the
+user without an administrator prompt into `%LOCALAPPDATA%\Programs\PvZ2 AltVerZ`, makes the
 Start menu entry (a desktop shortcut is a task that starts unchecked), and Windows' Installed
 apps lists it with the game's icon. Neither staged tree carries a `portable` file.
 
@@ -408,17 +408,17 @@ separate x64 one about 74 MB, so one setup gives an ARM64 player 120 MB instead 
 x64 player 120 instead of 74. The project keeps one setup: one download link, one feed item
 shape, and one file to sign.
 
-Uninstalling deletes the program folder and `%LOCALAPPDATA%\PvZ2 Reflourished` (the OBB, the
+Uninstalling deletes the program folder and `%LOCALAPPDATA%\PvZ2 AltVerZ` (the OBB, the
 CDN archive, the x64 translation cache and the log), then asks "Also delete your saves and
-settings?" with No selected, about `%APPDATA%\PvZ2 Reflourished`; a silent uninstall keeps them.
+settings?" with No selected, about `%APPDATA%\PvZ2 AltVerZ`; a silent uninstall keeps them.
 An install over an older version (the same AppId) keeps both data folders. If the game is
 running, Setup offers to close it, and a close from another program skips the game's own
 "Ask before quitting" prompt (that prompt is for the player at the window) and still saves.
 
 ## Zips
 
-`runtime/win/package-zip.sh --arch all --apk <apk> [--tar <1.5.0.main.tar>]` makes
-`out/zips/PvZ2-Reflourished-<game>-Darwin-<version>-Windows-{ARM64,x64}.zip`: the portable program, ANGLE and
+`runtime/win/package-zip.sh --arch all --apk <apk> [--tar <1.8.4b.main.tar>]` makes
+`out/zips/PvZ2-AltVerZ-<game>-Darwin-<version>-Windows-{ARM64,x64}.zip`: the portable program, ANGLE and
 its license, a `licenses` folder (below), `Game/` (the APK and the CDN archive), a `portable` file and a README. The
 `portable` file is what makes the program keep everything in `data\` beside the .exe (saves,
 settings, the OBB, the x64 translation cache and the log), so deleting the folder removes all
@@ -437,7 +437,7 @@ beside the program, and Windows' own DLLs come from the system. See
 
 Both the setup's trees and the zips carry a `licenses` folder from `runtime/win/licenses`:
 `README.txt` (what each part is, its license and where its source is), our `LICENSE` as
-`PvZ2-Reflourished.txt`, darkmodelib's MPL-2.0 and MIT texts and Zstandard's (both built into
+`PvZ2-AltVerZ.txt`, darkmodelib's MPL-2.0 and MIT texts and Zstandard's (both built into
 the program), and for x64 also ScarletNX's GPLv3 (the x64 program as a whole is distributed
 under GPLv3), libc++'s (built into it) and winpthreads' (the MSYS2 DLL beside it). ANGLE's and WinSparkle's stay beside
 the program as `LICENSE-ANGLE.txt` and `LICENSE-WinSparkle.txt`. When the x64 program's DLL list
@@ -462,7 +462,7 @@ runtime/win/x64/scarletnx/build-scarletnx.sh <snx>      # ScarletNX at its pin, 
 runtime/win/fetch-zlib.sh <zlib>                        # the two zlibs
 runtime/win/fetch-winsparkle.sh
 sh runtime/win/x64/build-x64.sh runtime <snx> <zlib> out/win-x64 game   # and game-portable
-runtime/win/x64/collect-dlls.sh "out/win-x64-portable/PvZ2 Reflourished x64.exe" out/win/x64-runtime
+runtime/win/x64/collect-dlls.sh "out/win-x64-portable/PvZ2 AltVerZ x64.exe" out/win/x64-runtime
 ```
 
 `runtime/win/x64/msys2-clang64.txt` pins every CLANG64 package the build uses, dependencies

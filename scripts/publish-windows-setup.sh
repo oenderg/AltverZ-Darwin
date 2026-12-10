@@ -8,7 +8,7 @@
 #       [--key-file <file>]   the EdDSA private key file, or - for stdin (default: the Mac
 #                             app's key in the login keychain, where sign_update looks by itself)
 #       [--notes-html <html>] what the update window shows (default: the CHANGELOG's entry
-#                             for VERSION, as the Mac feed has it)
+#                             for the app version, as the Mac feed has it)
 #       [--public-key <file>] the public key to check against (default: sparkle/public-key,
 #                             the one the app carries; only a test with a throwaway key changes it)
 #       [--upload]            also attach the setup to the GitHub release <tag> (gh)

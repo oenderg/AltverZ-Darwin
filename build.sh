@@ -5,7 +5,7 @@
 #
 # --profile picks data/profiles/<name>.json: the game build, the mod library and its hook
 # table, the app's name, bundle id and data folder, and the live-content host. The
-# default is reflourished. --apk and --obb are that game's own files.
+# default is altverz. --apk and --obb are that game's own files.
 #
 # Without --ios, --ios-sim or --mac, iOS and Mac are built. --apk and --obb take a file, or a link
 # (direct, Google Drive or MEGA) that is downloaded first; without --obb the OBB
@@ -13,7 +13,7 @@
 # (the IPA is about 60 MB, the Mac disk image about 65 MB): they download it themselves
 # on their first launch. --quick reuses the game's converted code from the last
 # build in the same --out and skips the disk image: the fast loop while working
-# on runtime/. The profile's app_version (or VERSION) sets our version; its game data
+# on runtime/. The profile's app_version sets our version; its game data
 # file sets the game version.
 # --reuse-converted reuses the converted code but still makes the disk image (release variants).
 # scripts/package-release.sh gives the IPA and DMG their versioned release names.

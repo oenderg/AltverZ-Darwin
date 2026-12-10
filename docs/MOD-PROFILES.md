@@ -36,7 +36,7 @@ hand still works.
 ./build.sh --profile reflourished --apk "PvZ2 Reflourished 1.4.2.apk" --obb "main.675.com.ea.game.pvz2_rfl.obb" --mac
 ```
 
-`--profile` defaults to `reflourished`. `data/game-<mod version>.json` pins the
+`--profile` defaults to `altverz`. `data/game-<mod version>.json` pins the
 APK's library hashes and the OBB; `build.sh` refuses any other build.
 
 ## What is still shared

@@ -8,7 +8,7 @@
 #   game-portable  the zip build: no updater at all (out/win-portable)
 #   starttest, settings-test   the small tests
 #
-# APP_VERSION overrides VERSION for a local test build (an older version, to prove an
+# APP_VERSION overrides the profile's app_version for a local test build (an older version, to prove an
 # update); its objects and programs go to their own folders.
 set -e
 H="$(cd "$(dirname "$0")" && pwd)"
@@ -64,7 +64,7 @@ for f in $SRCS; do
             flags="-DPVZ2_APP_VERSION=\"$VERSION\""
             ;;
     esac
-    if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ "$REPO/VERSION" -nt "$o" ] || [ "$H/../tools/pvz2-windows-settings.h" -nt "$o" ] || [ "$H/../tools/pvz2-windows-updates.h" -nt "$o" ] || [ "$H/../tools/pvz2-windows-identity.h" -nt "$o" ] || [ "$H/../tools/pvz2-discord.h" -nt "$o" ] || [ "$H/compat/win-compat.h" -nt "$o" ] || [ "$PROFILE_DIR/pvz2-profile-generated.h" -nt "$o" ]; then
+    if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ "$REPO/data/profiles/$PROFILE.json" -nt "$o" ] || [ "$H/../tools/pvz2-windows-settings.h" -nt "$o" ] || [ "$H/../tools/pvz2-windows-updates.h" -nt "$o" ] || [ "$H/../tools/pvz2-windows-identity.h" -nt "$o" ] || [ "$H/../tools/pvz2-discord.h" -nt "$o" ] || [ "$H/compat/win-compat.h" -nt "$o" ] || [ "$PROFILE_DIR/pvz2-profile-generated.h" -nt "$o" ]; then
         "$H/cc.sh" "$f" $flags -c -o "$o"
     fi
     OBJS="$OBJS $o"

@@ -6,7 +6,7 @@
  * downloads it from the link the Mac build uses (pvz2-obb-win.h, from
  * data/game-1.5.0.json), checks its size and sha256, and only then starts the
  * game. The file goes where the game looks first,
- * <data>/sdcard/Android/obb/com.ea.game.pvz2_rfl/<name>, through a .part file
+ * <data>/sdcard/Android/obb/<package>/<name>, through a .part file
  * and an atomic move. A stopped download keeps its .part and the next try asks
  * for the rest with a Range request. A small window shows the progress, a
  * Cancel button, and a Try Again after a failure.

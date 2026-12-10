@@ -7,7 +7,7 @@
 # Options:
 #   --apk FILE         the game's APK, put in Game/ (required)
 #   --tar FILE         the CDN archive, put in Game/<the CDN archive> (optional)
-#   --version V        the setup program's version (default: VERSION)
+#   --version V        the setup program's version (default: the profile's app_version)
 #   --angle DIR        libEGL.dll and libGLESv2.dll for both architectures (default:
 #                      prebuilt/win-arm64 and prebuilt/win-x64)
 #   --exe-arm64 FILE   default out/win-<profile>/<app name>.exe (build-win.sh game)

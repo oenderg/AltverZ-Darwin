@@ -19,7 +19,7 @@ set -euo pipefail
 
 tag="${1:-}"
 replace="${2:-false}"
-# The app version is the profile's (data/profiles/<id>.json), not the VERSION file the merged Reflourished history carries.
+# The app version is the profile's (data/profiles/<id>.json).
 PROFILE="${PROFILE:-altverz}" . scripts/profile.sh
 . scripts/app-version.sh
 tag="${tag:-v$APP_VERSION}"

@@ -12,7 +12,7 @@
 #   OBB_URLS, OBB_SHA256, OBB_SIZE   where a slim app downloads the expansion file from
 #   OBB_NAME       the expansion file's name (default: 1.5.0's, main.675.com.ea.game.pvz2_rfl.obb)
 #   APP_BUILD      override the build number (default: major*10000 + minor*100 + patch)
-# The app version comes from VERSION; the game version comes from data/game-1.5.0.json.
+# The app version and the game version come from the profile (app_version, its game data file).
 #   GAME_CDN_TAR   the mod's CDN archive (1.5.0.main.tar)
 #   ANGLE_EGL      ANGLE's libEGL.dylib   (default: the copy inside Steam's CEF)
 #   ANGLE_GLES     ANGLE's libGLESv2.dylib

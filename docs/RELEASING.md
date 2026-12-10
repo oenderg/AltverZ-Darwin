@@ -30,8 +30,7 @@ Actions > **Build** > Run workflow, with:
 
 The workflow sets `PROFILE=altverz`, so the app name, bundle id, data folder, game manifest and
 artifact prefix all come from `data/profiles/altverz.json` ([MOD-PROFILES.md](MOD-PROFILES.md)).
-The app version is the profile's `app_version` (`1.0.0`), not `VERSION`; `VERSION`
-remains the fallback for a build without a profile.
+The app version is the profile's `app_version` (`1.0.0`).
 
 **The repository's own APK.** The mod's download hosts are unreliable for a machine, so this
 repository keeps the APK as an asset of a **draft** release named "Build inputs (never publish)"
@@ -102,7 +101,7 @@ builds and smoke-tests nothing, so the release is the very files that were teste
 - its commit is the one being published or an older one in its history, and every file changed
   since then is Markdown at the top, in `docs/` or in `release-notes/`, or one of the feeds the
   publish job rewrites (`altstore/source.json`, `sparkle/appcast.xml`,
-  `sparkle/windows-appcast.xml`). Anything else, `VERSION`, the profile, `LICENSE`, the icon
+  `sparkle/windows-appcast.xml`). Anything else, the profile, `LICENSE`, the icon
   or `sparkle/public-key` included, may change what is built, and needs a new test run;
 - it still has this version's files (a test run keeps them for 14 days).
 
@@ -140,8 +139,8 @@ signs the slim Mac DMG and commits the AltVerZ Mac update feed `sparkle/appcast.
 ## Versions
 
 - `data/profiles/altverz.json` holds AltVerZ's app version (`1.0.0`). `data/game-1.8.4b.json`
-  holds the game's version. The `reflourished` profile still uses `VERSION` and
-  `data/game-1.4.2.json` for local comparison builds; it is not what this workflow publishes.
+  holds the game's version. The `reflourished` profile (its own `app_version` and
+  `data/game-1.4.2.json`) is for local comparison builds; it is not what this workflow publishes.
 - Both apps use the profile's version for `CFBundleShortVersionString` and the game's for
   `PVZ2GameVersion`. Mac Settings > About shows both.
 - `CFBundleVersion` is `major*10000 + minor*100 + patch`: `0.1.0` is build `100`. Minor and patch

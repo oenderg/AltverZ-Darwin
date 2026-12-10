@@ -8,7 +8,7 @@
 The first form writes sparkle/windows-appcast.xml with that release as the one update on
 offer: WinSparkle, like Sparkle, only needs the newest. The setup's file name gives the
 version (PvZ2-Reflourished-<game>-Darwin-<version>-Windows-Setup.exe, as build-installer.cmd names it) and
-must match VERSION; the build number, which WinSparkle compares with the running app's, is
+must match the app version; the build number, which WinSparkle compares with the running app's, is
 major*10000 + minor*100 + patch, as the app computes it (runtime/tools/pvz2-windows-updates.c).
 
 The one setup installs either architecture, so the item has two enclosures with the same
