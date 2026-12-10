@@ -120,7 +120,7 @@ answers the few calls into those parts). The pieces that matter here:
   stays in place for at most 100 ms. The overlay does not send input.
 - `pvz2-discord.c` / `.h`: Discord Rich Presence for the Mac and Windows apps (iOS sends nothing).
   Discord's local RPC over IPC, on its own thread: the app's name, icon, play time and one button to
-  the website. The application id, name, icon address and link are constants in `pvz2-discord.h`
+  the website. The application id, name, icon address and link come from the profile's `discord` entry (`pvz2-discord.h`)
   (`--discord-app-id=<id>` or `TL_DISCORD_APP_ID` override the id for a test). Only the transport is
   per platform: `pvz2-discord-macos.c` (a Unix socket in `$TMPDIR`) and `pvz2-discord-windows.c`
   (the `\\?\pipe\discord-ipc-N` pipe). The connection stays open while the game runs; the

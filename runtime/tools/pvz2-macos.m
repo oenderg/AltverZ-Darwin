@@ -3565,10 +3565,9 @@ static void start_updater(void)
                 config.angle_gles ? config.angle_gles : "(null)");
 
     /* Discord Rich Presence runs on its own thread, off the game's GL thread.
-     * The name, icon asset and button live in pvz2-discord.h; the id is empty
-     * until the user creates the application. A launch override lets a test
-     * use its own id without touching the shipped one. A profile without its
-     * own Discord application (AltVerZ for now) starts nothing. */
+     * The id, name, icon and button come from the profile (pvz2-discord.h). A
+     * launch override lets a test use its own id without touching the shipped
+     * one. A profile whose "discord" is false starts nothing. */
     if (PVZ2_PROFILE_DISCORD) {
         NSString *override = nil;
         const char *env = getenv("TL_DISCORD_APP_ID");

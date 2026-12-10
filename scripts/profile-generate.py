@@ -59,6 +59,14 @@ def main(argv):
         "PVZ2_PROFILE_OBB_SHA256": cstr(game["obb_sha256"]),
         "PVZ2_PROFILE_OBB_URL": cstr(game["obb_urls"][0]),
     }
+    # The mod's own Discord application: its id, the activity's name, the button's link and the
+    # icon's web address (runtime/tools/pvz2-discord.h; without them, Reflourished's).
+    discord = profile.get("discord")
+    if isinstance(discord, dict):
+        macros["PVZ2_PROFILE_DISCORD_APP_ID"] = cstr(str(discord["app_id"]))
+        macros["PVZ2_PROFILE_DISCORD_NAME"] = cstr(discord["name"])
+        macros["PVZ2_PROFILE_DISCORD_BUTTON_URL"] = cstr(discord["button_url"])
+        macros["PVZ2_PROFILE_DISCORD_LARGE_IMAGE"] = cstr(discord["large_image"])
     with open(os.path.join(out, "pvz2-profile-generated.h"), "w") as f:
         f.write("/* Generated from %s by scripts/profile-generate.py -- do not edit. */\n" % argv[1])
         f.write("#ifndef PVZ2_PROFILE_GENERATED_H\n#define PVZ2_PROFILE_GENERATED_H\n")

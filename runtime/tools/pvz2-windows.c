@@ -740,7 +740,7 @@ static void parse_start_args(int *action, char *data, size_t n)
 
 #if PVZ2_PROFILE_DISCORD
 /* A test can point Rich Presence at its own Discord application without
- * changing the constant in pvz2-discord.h: a launch argument, or the same
+ * changing the profile's id: a launch argument, or the same
  * environment variable the Mac host reads. */
 static const char *discord_app_id_override(char *buf, size_t n)
 {
@@ -4165,8 +4165,8 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
     g_show_cursor_plant = g_settings.show_cursor_plant;
     g_cross_brightness = g_settings.cursor_cross_brightness;
     /* The presence worker owns its socket and its own thread: the game's
-     * thread never sees a connect, a read or a write. A profile without its
-     * own Discord application (AltVerZ for now) starts nothing. */
+     * thread never sees a connect, a read or a write. A profile whose
+     * "discord" is false starts nothing. */
 #if PVZ2_PROFILE_DISCORD
     {
         char id[32];

@@ -11,16 +11,26 @@
 #ifndef PVZ2_DISCORD_H
 #define PVZ2_DISCORD_H
 
-/* The one place the Discord application id lives (the "PvZ2: Reflourished"
- * application in Discord's developer portal). TL_DISCORD_APP_ID or
- * --discord-app-id=<id> overrides it at launch for a test. */
+#include "pvz2-profile.h"
+
+/* The Discord application, from the profile's "discord" entry
+ * (data/profiles/<id>.json); without one, the "PvZ2: Reflourished" application
+ * in Discord's developer portal. TL_DISCORD_APP_ID or --discord-app-id=<id>
+ * overrides the id at launch for a test. The icon is given by its web address:
+ * the repo's own icon on the default branch, so Discord shows the current one
+ * and no art is uploaded to the application. */
+#ifdef PVZ2_PROFILE_DISCORD_APP_ID
+#define TL_DISCORD_APPLICATION_ID PVZ2_PROFILE_DISCORD_APP_ID
+#define TL_DISCORD_APP_NAME PVZ2_PROFILE_DISCORD_NAME
+#define TL_DISCORD_BUTTON_URL PVZ2_PROFILE_DISCORD_BUTTON_URL
+#define TL_DISCORD_LARGE_IMAGE PVZ2_PROFILE_DISCORD_LARGE_IMAGE
+#else
 #define TL_DISCORD_APPLICATION_ID "1571926819857244202"
 #define TL_DISCORD_APP_NAME "PvZ2: Reflourished"
-#define TL_DISCORD_BUTTON_LABEL TL_DISCORD_APP_NAME
 #define TL_DISCORD_BUTTON_URL "https://pvz.oender.dev/#reflourished"
-/* The app icon by its web address: the repo's own icon on the default branch,
- * so Discord shows the current one and no art is uploaded to the application. */
 #define TL_DISCORD_LARGE_IMAGE "https://raw.githubusercontent.com/oenderg/Reflourished-Darwin/HEAD/docs/banner/icon.png"
+#endif
+#define TL_DISCORD_BUTTON_LABEL TL_DISCORD_APP_NAME
 
 typedef void (*tl_discord_log_fn)(const char *fmt, ...);
 

@@ -19,6 +19,7 @@ the Java contract, the driver's game addresses. What differs is the mod profile.
 | `icon_path` | the icon taken from the APK |
 | `sparkle`, `sparkle_feed_url` | whether the Mac build gets an updater, and the feed it reads (AltverZ and Reflourished each have their own) |
 | `powerups` | whether the game has power-up buttons (default true); false (AltVerZ) hides the power-up keys in the Mac settings |
+| `discord` | the mod's Discord application for Rich Presence on Mac and Windows: `app_id`, `name` (the activity and its button), `button_url`, `large_image` (the icon's web address); false starts no presence and hides its setting |
 | `dmg_art` | whether the Mac disk image uses the window art in `scripts/dmg/` (Reflourished's carries its name, so AltVerZ uses a plain image until it has its own) |
 
 `scripts/profile.sh` reads it for the shell, and `scripts/profile-generate.py`

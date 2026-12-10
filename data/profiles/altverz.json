@@ -21,6 +21,11 @@
   "sparkle": true,
   "sparkle_feed_url": "https://raw.githubusercontent.com/oenderg/AltverZ-Darwin/main/sparkle/appcast.xml",
   "powerups": false,
-  "discord": false,
+  "discord": {
+    "app_id": "1580514938210750547",
+    "name": "PvZ2: AltVerZ",
+    "button_url": "https://pvz.oender.dev/#altverz",
+    "large_image": "https://raw.githubusercontent.com/oenderg/AltverZ-Darwin/HEAD/docs/icon.png"
+  },
   "dmg_art": false
 }
