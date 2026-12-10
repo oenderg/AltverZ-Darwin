@@ -2680,7 +2680,7 @@ static void x64_preload(const char *name, uint64_t size, void *user)
     (void)size; (void)user;
     const char *base = strrchr(name, '/');
     base = base ? base + 1 : name;
-    if (!strcmp(base, "libRFLib.so") && getenv("TL_AOT_NO_MOD")) return;
+    if (!strcmp(base, PVZ2_PROFILE_MOD_LIBRARY) && getenv("TL_AOT_NO_MOD")) return;
     if (!tl_ld_find_lib(base)) load(base);
 }
 #endif
@@ -2834,7 +2834,7 @@ bool tl_pvz2_start(const tl_ga_config *cfg)
     /* x86-64: all the code goes into one translation (calls between the libraries stay inside it), made before any of
      * it runs and kept in the data folder, so only the first start waits for it. That includes the libraries the game
      * opens later itself (libcrashlytics.so at the surface's creation): loaded now, its dlopen finds them here. */
-    if (!getenv("TL_AOT_NO_MOD")) load("libRFLib.so");
+    if (!getenv("TL_AOT_NO_MOD")) load(PVZ2_PROFILE_MOD_LIBRARY);
     tl_ld_apk_libs(x64_preload, NULL);
     {
         char cache[1100], err[300];
