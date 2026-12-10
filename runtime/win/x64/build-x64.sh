@@ -1,11 +1,11 @@
 #!/bin/sh
-# Build the x86-64 Windows programs, in MSYS2's CLANG64 shell (clang, LLVM 23):
+# Build the x86-64 Windows programs, in MSYS2's CLANG64 shell (clang 23):
 #   build-x64.sh <runtime folder> <ScarletNX checkout, its library built in build/lib> <zlib folder> <out folder> [starttest|game|game-portable]
 #
 # Cross-built on a Mac or Linux instead when X64_CROSS_SYSROOT (the folder cross/setup-sysroot.sh made) and
-# LLVM_MINGW (the llvm-mingw folder) are set: the tools are llvm-mingw's x86-64 ones, the program links LLVM's
-# import library from the sysroot, and its own C++ (the dark mode shim) links libc++ and libunwind statically, so
-# the one libc++.dll in the process is the one libLLVM-23.dll brings. runtime/win/build-x64-cross.sh runs the steps.
+# LLVM_MINGW (the llvm-mingw folder) are set: the tools are llvm-mingw's x86-64 ones. Either way the program's own
+# C++ (the dark mode shim) links libc++ and libunwind statically, and ScarletNX's recompiler makes its code itself, so
+# the program imports only libwinpthread-1.dll besides Windows' own. runtime/win/build-x64-cross.sh runs the steps.
 # <zlib folder> holds zlib-1.3.1 and zlib-guest (setup-toolchain.sh makes both) and include/ with their headers.
 #
 # game is the installed build: it links WinSparkle from prebuilt/winsparkle/x64 and carries
@@ -33,12 +33,10 @@ if [ -n "${X64_CROSS_SYSROOT:-}" ]; then
     MB="${LLVM_MINGW:?set LLVM_MINGW to the llvm-mingw folder}/bin"
     CC="$MB/x86_64-w64-mingw32-clang"; CXX="$MB/x86_64-w64-mingw32-clang++"
     AR="$MB/x86_64-w64-mingw32-llvm-ar"; WINDRES="$MB/x86_64-w64-mingw32-windres"
-    # the import library by its file: LLVM's DLL is the one library the program takes from the sysroot
-    LLVM_LINK="$X64_CROSS_SYSROOT/clang64/lib/libLLVM-23.dll.a"; CXX_RT="-static-libstdc++ -static-libgcc"
-    [ -f "$LLVM_LINK" ] || { echo "no $LLVM_LINK: run runtime/win/x64/cross/setup-sysroot.sh" >&2; exit 1; }
 else
-    CC=clang; CXX=clang++; AR=llvm-ar; WINDRES=windres; LLVM_LINK="-lLLVM-23"; CXX_RT=""
+    CC=clang; CXX=clang++; AR=llvm-ar; WINDRES=windres
 fi
+CXX_RT="-static-libstdc++ -static-libgcc"
 CFLAGS="-std=gnu11 -g -O1 -D_GNU_SOURCE -DTL_WINDOWS=1 -D_WIN32_WINNT=0x0A00 -DWINVER=0x0A00 -Wno-unused-function
   -include $H/compat/win-compat.h -I$H/compat -I$T -I$N -I$R/tools -I$Z/include -I$PROFILE_DIR -I$X -I$SNX/src"
 
@@ -102,8 +100,8 @@ if [ "$target" = game ] || [ "$target" = game-portable ]; then
     OBJS="$OBJS $DM $OUT/libdarkmode.a"
 fi
 L="$SNX/build/lib"
-$CXX $CXX_RT -o "$EXE" $OBJS -Wl,--start-group "$L/recompiler-library/libscarletnx-recompiler.a" "$L/llvm-backend/libsnx_llvm.a" \
-    "$L/src/common/libscarletnx-common.a" "$L/llvm-backend/arm-backend/libsnx_arm_llvm.a" "$L/llvm-backend/arm-backend/libsnx_arm_rt.a" \
-    "$L/llvm-backend/arm-backend/libsnx_arm_decode.a" "$L/libsnx_yyjson.a" "$L/libsnx_libdeflate.a" -Wl,--end-group \
-    $LDX $UPD_LIBS -L"$OUT" -lz -lz-guest "$LLVM_LINK" -lpsapi -lws2_32 -lbcrypt -lsynchronization -lpthread -Wl,--error-limit=0
+$CXX $CXX_RT -o "$EXE" $OBJS -Wl,--start-group "$L/recompiler/libscarletnx-recompiler.a" "$L/recompiler/libsnx_recompiler_core.a" \
+    "$L/recompiler/libsnx_recompiler_jit.a" "$L/src/common/libsnx_recompiler_base.a" "$L/recompiler/arm-backend/libsnx_arm_rt.a" \
+    "$L/recompiler/arm-backend/libsnx_arm_decode.a" -Wl,--end-group \
+    $LDX $UPD_LIBS -L"$OUT" -lz -lz-guest -lpsapi -lws2_32 -lbcrypt -lsynchronization -lpthread -Wl,--error-limit=0
 echo "built $EXE"

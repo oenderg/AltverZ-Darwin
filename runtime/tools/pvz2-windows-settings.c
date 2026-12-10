@@ -51,6 +51,7 @@ void pvz2_settings_defaults(pvz2_settings *s)
     s->show_cursor_plant = 1;
     s->cursor_cross_brightness = 45;
     s->automatic_updates = 1;
+    s->discord_presence = 1;
 }
 
 /* A value that is missing from the file is the default; a value that is there
@@ -100,7 +101,9 @@ void pvz2_settings_load(const char *path, pvz2_settings *s)
     for (int i = 0; i < 7; i++) if (!strcmp(valid[i], s->fixed_aspect)) known = 1;
     if (!known) snprintf(s->fixed_aspect, sizeof(s->fixed_aspect), "display");
     s->show_level_keys = ini_int(path, "keys", "showLevelKeys", d.show_level_keys);
+    s->plant_on_press = ini_int(path, "keys", "plantOnPress", d.plant_on_press) == 1;
     s->automatic_updates = ini_int(path, "updates", "automaticChecks", d.automatic_updates) != 0;
+    s->discord_presence = ini_int(path, "discord", "enabled", d.discord_presence) != 0;
     s->show_cursor_plant = ini_int(path, "pointer", "showCursorPlant", d.show_cursor_plant) != 0;
     s->cursor_cross_brightness = ini_int(path, "pointer", "crossBrightness", d.cursor_cross_brightness);
     if (s->cursor_cross_brightness < 0) s->cursor_cross_brightness = 0;
@@ -130,7 +133,9 @@ int pvz2_settings_save(const char *path, const pvz2_settings *s)
     WritePrivateProfileStringA("window", "fixedAspect", s->fixed_aspect, path);
     WritePrivateProfileStringA("window", "adaptShape", s->adapt_shape ? "1" : "0", path);
     WritePrivateProfileStringA("keys", "showLevelKeys", s->show_level_keys ? "1" : "0", path);
+    WritePrivateProfileStringA("keys", "plantOnPress", s->plant_on_press ? "1" : "0", path);
     WritePrivateProfileStringA("updates", "automaticChecks", s->automatic_updates ? "1" : "0", path);
+    WritePrivateProfileStringA("discord", "enabled", s->discord_presence ? "1" : "0", path);
     WritePrivateProfileStringA("pointer", "showCursorPlant", s->show_cursor_plant ? "1" : "0", path);
     {
         char pct[16];
@@ -244,6 +249,7 @@ const char *pvz2_settings_key_owner(const pvz2_settings *s, const char *name)
 #define ID_OPEN_DATA     203
 #define ID_ADAPT_SHAPE   204
 #define ID_SHOW_KEYS     205
+#define ID_PLANT_ON      219
 #define ID_SHOW_CURSOR   206
 #define ID_CROSS_BRIGHTNESS 207
 #define ID_CROSS_VALUE   208
@@ -257,6 +263,9 @@ const char *pvz2_settings_key_owner(const pvz2_settings *s, const char *name)
 #define ID_AUTOMATIC_UPDATES 216
 #define ID_CHECK_NOW     217
 #define ID_LAST_CHECK    218
+#define ID_DISCORD_PRESENCE 220
+#define ID_DISCORD_GROUP 221
+#define ID_DISCORD_FOOTER 222
 
 #define ID_RESTORE       300
 #define ID_APPLY         301
@@ -265,14 +274,15 @@ const char *pvz2_settings_key_owner(const pvz2_settings *s, const char *name)
 /* The key fields, in the order the pages lay them out. */
 #define ID_KEY_BASE 1000
 enum {
-    FIELD_SLOT0 = 0, FIELD_SLOT7 = 7,
+    FIELD_SLOT0 = 0, FIELD_SLOT_LAST = PVZ2_SLOT_COUNT - 1,
     FIELD_SHOVEL, FIELD_PLANT_FOOD, FIELD_FAST_FORWARD,
     FIELD_POWERUP1, FIELD_POWERUP2, FIELD_POWERUP3, FIELD_COLLECT_SUN, FIELD_COUNT
 };
 static const int g_field_ids[FIELD_COUNT] = {
     ID_KEY_BASE + FIELD_SLOT0, ID_KEY_BASE + FIELD_SLOT0 + 1, ID_KEY_BASE + FIELD_SLOT0 + 2,
     ID_KEY_BASE + FIELD_SLOT0 + 3, ID_KEY_BASE + FIELD_SLOT0 + 4, ID_KEY_BASE + FIELD_SLOT0 + 5,
-    ID_KEY_BASE + FIELD_SLOT0 + 6, ID_KEY_BASE + FIELD_SLOT0 + 7,
+    ID_KEY_BASE + FIELD_SLOT0 + 6, ID_KEY_BASE + FIELD_SLOT0 + 7, ID_KEY_BASE + FIELD_SLOT0 + 8,
+    ID_KEY_BASE + FIELD_SLOT0 + 9,
     ID_KEY_BASE + FIELD_SHOVEL, ID_KEY_BASE + FIELD_PLANT_FOOD, ID_KEY_BASE + FIELD_FAST_FORWARD,
     ID_KEY_BASE + FIELD_POWERUP1, ID_KEY_BASE + FIELD_POWERUP2,
     ID_KEY_BASE + FIELD_POWERUP3, ID_KEY_BASE + FIELD_COLLECT_SUN
@@ -367,6 +377,7 @@ static const wchar_t *field_label(int field)
     static const wchar_t *labels[FIELD_COUNT] = {
         L"Seed packet 1", L"Seed packet 2", L"Seed packet 3", L"Seed packet 4",
         L"Seed packet 5", L"Seed packet 6", L"Seed packet 7", L"Seed packet 8",
+        L"Seed packet 9", L"Seed packet 10",
         L"Shovel", L"Plant food", L"Fast-forward",
         L"Power-up 1", L"Power-up 2", L"Power-up 3", L"Collect sun, coins, gems and plant food"
     };
@@ -376,7 +387,7 @@ static const wchar_t *field_label(int field)
 static void field_get(int field, char *out, size_t n)
 {
     const char *v = "";
-    if (field <= FIELD_SLOT7) v = g_pending.slot[field];
+    if (field <= FIELD_SLOT_LAST) v = g_pending.slot[field];
     else if (field == FIELD_SHOVEL) v = g_pending.shovel;
     else if (field == FIELD_PLANT_FOOD) v = g_pending.plant_food;
     else if (field == FIELD_FAST_FORWARD) v = g_pending.fast_forward;
@@ -389,7 +400,7 @@ static void field_get(int field, char *out, size_t n)
 
 static char *field_value(int field)
 {
-    if (field <= FIELD_SLOT7) return g_pending.slot[field];
+    if (field <= FIELD_SLOT_LAST) return g_pending.slot[field];
     if (field == FIELD_SHOVEL) return g_pending.shovel;
     if (field == FIELD_PLANT_FOOD) return g_pending.plant_food;
     if (field == FIELD_FAST_FORWARD) return g_pending.fast_forward;
@@ -488,23 +499,24 @@ static void key_row(HWND page, int field, int x, int y, int label_w, int key_w)
 
 static void build_keyboard_page(HWND p)
 {
-    add_ruled(p, L"BUTTON", L"Seed packets", BS_GROUPBOX, 10, 8, 500, 142, 0, W_FULL, 0);
-    for (int i = 0; i < 8; i++)
-        key_row(p, FIELD_SLOT0 + i, i < 4 ? 22 : 272, 32 + (i % 4) * 26, 96, 56);
-    add_ruled(p, L"BUTTON", L"Controls", BS_GROUPBOX, 10, 156, 500, 172, 0, W_FULL, 0);
-    key_row(p, FIELD_SHOVEL, 22, 180, 96, 56);
-    key_row(p, FIELD_PLANT_FOOD, 22, 208, 96, 56);
-    key_row(p, FIELD_FAST_FORWARD, 22, 236, 96, 56);
+    add_ruled(p, L"BUTTON", L"Seed packets", BS_GROUPBOX, 10, 8, 500, 168, 0, W_FULL, 0);
+    /* Two columns of five: packets 1-5 at the left, 6-10 at the right. */
+    for (int i = 0; i < PVZ2_SLOT_COUNT; i++)
+        key_row(p, FIELD_SLOT0 + i, i < 5 ? 22 : 272, 32 + (i % 5) * 26, 96, 56);
+    add_ruled(p, L"BUTTON", L"Controls", BS_GROUPBOX, 10, 182, 500, 172, 0, W_FULL, 0);
+    key_row(p, FIELD_SHOVEL, 22, 206, 96, 56);
+    key_row(p, FIELD_PLANT_FOOD, 22, 234, 96, 56);
+    key_row(p, FIELD_FAST_FORWARD, 22, 262, 96, 56);
 #if PVZ2_PROFILE_POWERUPS
-    key_row(p, FIELD_POWERUP1, 272, 180, 96, 56);
-    key_row(p, FIELD_POWERUP2, 272, 208, 96, 56);
-    key_row(p, FIELD_POWERUP3, 272, 236, 96, 56);
+    key_row(p, FIELD_POWERUP1, 272, 206, 96, 56);
+    key_row(p, FIELD_POWERUP2, 272, 234, 96, 56);
+    key_row(p, FIELD_POWERUP3, 272, 262, 96, 56);
 #endif
-    key_row(p, FIELD_COLLECT_SUN, 22, 294, 346, 100);
+    key_row(p, FIELD_COLLECT_SUN, 22, 320, 346, 100);
     add_ruled(p, L"STATIC", L"Click a key field and press the key you want: letters, digits, punctuation, Space, Tab, the arrows or F1–F12. Esc cancels, Delete clears. A key can only belong to one shortcut.",
-              0, 22, 338, 476, 48, 0, W_FULL, 204);
+              0, 22, 364, 476, 48, 0, W_FULL, 204);
     /* At the right, and at the foot of the page when the page is taller. */
-    add_ruled(p, L"BUTTON", L"Restore defaults", BS_PUSHBUTTON, 390, 392, 120, 26, ID_RESTORE,
+    add_ruled(p, L"BUTTON", L"Restore defaults", BS_PUSHBUTTON, 390, 418, 120, 26, ID_RESTORE,
               A_RIGHT | A_BOTTOM, 0);
 }
 
@@ -529,7 +541,7 @@ static void build_pointer_page(HWND p)
 #endif
               L"); it is on by default.",
               0, 24, 60, 460, 54, 0, W_FULL, 220);
-    add_ruled(p, L"BUTTON", L"The pointer", BS_GROUPBOX, 10, 134, 500, 200, 0, W_FULL, 0);
+    add_ruled(p, L"BUTTON", L"The pointer", BS_GROUPBOX, 10, 134, 500, 176, 0, W_FULL, 0);
     HWND show = add(p, L"BUTTON", L"Show the selected plant at the pointer", BS_AUTOCHECKBOX,
                     24, 158, 440, 22, ID_SHOW_CURSOR);
     SendMessageW(show, BM_SETCHECK, g_pending.show_cursor_plant ? BST_CHECKED : BST_UNCHECKED, 0);
@@ -541,7 +553,16 @@ static void build_pointer_page(HWND p)
     SendMessageW(bar, TBM_SETPOS, TRUE, g_pending.cursor_cross_brightness);
     add_ruled(p, L"STATIC", L"", 0, 410, 206, 60, 20, ID_CROSS_VALUE, A_RIGHT, 0);
     add_ruled(p, L"STATIC", L"The plant, shovel or plant food in your hand follows the pointer, as it would under your finger, and a cross marks the tile it will land on; the cross hides where a plant cannot go. “Cross brightness” sets how bright the cross is: 45% by default.",
-              0, 24, 238, 460, 80, 0, W_FULL, 220);
+              0, 24, 238, 460, 60, 0, W_FULL, 220);
+    add_ruled(p, L"BUTTON", L"Key-picked seeds and shovel", BS_GROUPBOX, 10, 320, 500, 112, 0, W_FULL, 0);
+    add(p, L"STATIC", L"Plant on:", 0, 24, 346, 120, 22, 0);
+    HWND plant = add(p, L"COMBOBOX", L"", CBS_DROPDOWNLIST | WS_VSCROLL,
+                     180, 342, 160, 100, ID_PLANT_ON);
+    SendMessageW(plant, CB_ADDSTRING, 0, (LPARAM)L"Release");
+    SendMessageW(plant, CB_ADDSTRING, 0, (LPARAM)L"Press");
+    SendMessageW(plant, CB_SETCURSEL, g_pending.plant_on_press, 0);
+    add_ruled(p, L"STATIC", L"Release is the default. Press uses the click immediately after a keyboard pick; dragging from a seed packet is unchanged.",
+              0, 24, 376, 460, 42, 0, W_FULL, 220);
     pointer_page_label();
 
 }
@@ -596,6 +617,9 @@ static void general_vertical(HWND p, int dw)
     if ((it = item_of(GENERAL, ID_START_FULL))) it->y = bottom + 20;
     if ((it = item_of(GENERAL, ID_CONFIRM_QUIT))) it->y = bottom + 62;
     if ((it = item_of(GENERAL, ID_QUIT_FOOTER))) it->y = bottom + 98;
+    if ((it = item_of(GENERAL, ID_DISCORD_GROUP))) it->y = bottom + 168;
+    if ((it = item_of(GENERAL, ID_DISCORD_PRESENCE))) it->y = bottom + 190;
+    if ((it = item_of(GENERAL, ID_DISCORD_FOOTER))) it->y = bottom + 214;
 }
 
 static void build_general_page(HWND p)
@@ -630,6 +654,16 @@ static void build_general_page(HWND p)
     SendMessageW(confirm, BM_SETCHECK, g_pending.confirm_quit ? BST_CHECKED : BST_UNCHECKED, 0);
     add_ruled(p, L"STATIC", L"Closing the window or pressing Alt+F4 saves and quits. To pause and keep your place instead, minimize. Quitting asks first when this is on.",
               0, 24, 354, 460, 58, ID_QUIT_FOOTER, W_FULL, 220);
+    /* Last on General, as on the Mac; general_vertical places it under the
+     * quit footer. Only for a profile with its own Discord application. */
+#if PVZ2_PROFILE_DISCORD
+    add_ruled(p, L"BUTTON", L"Discord", BS_GROUPBOX, 10, 424, 500, 82, ID_DISCORD_GROUP, W_FULL, 0);
+    HWND discord = add(p, L"BUTTON", L"Show my activity on Discord", BS_AUTOCHECKBOX,
+                       24, 446, 440, 22, ID_DISCORD_PRESENCE);
+    SendMessageW(discord, BM_SETCHECK, g_pending.discord_presence ? BST_CHECKED : BST_UNCHECKED, 0);
+    add_ruled(p, L"STATIC", L"While the game runs, Discord shows it as your activity with the time since it started and a link to the game's site. Turning this off clears the activity at once; it is on by default. iPhone and iPad send nothing.",
+              0, 24, 470, 460, 32, ID_DISCORD_FOOTER, W_FULL, 220);
+#endif
     mode_refresh(p);
 }
 
@@ -666,15 +700,15 @@ static void build_about_page(HWND p)
     if (pvz2_updates_configured()) {
         /* The Mac's Updates section, word for word, with its own last check
          * time; the portable build has no updater, so nothing here. */
-        add_ruled(p, L"BUTTON", L"Updates", BS_GROUPBOX, 10, 132, 500, 120, 0, W_FULL, 0);
+        add_ruled(p, L"BUTTON", L"Updates", BS_GROUPBOX, 10, y, 500, 120, 0, W_FULL, 0);
         HWND auto_check = add(p, L"BUTTON", L"Check for updates automatically", BS_AUTOCHECKBOX,
-                              24, 156, 440, 22, ID_AUTOMATIC_UPDATES);
+                              24, y + 24, 440, 22, ID_AUTOMATIC_UPDATES);
         SendMessageW(auto_check, BM_SETCHECK, g_pending.automatic_updates ? BST_CHECKED : BST_UNCHECKED, 0);
-        add_ruled(p, L"STATIC", L"", 0, 24, 184, 340, 20, ID_LAST_CHECK, W_FULL, 0);
-        add_ruled(p, L"BUTTON", L"Check Now", BS_PUSHBUTTON, 382, 180, 112, 26, ID_CHECK_NOW, A_RIGHT, 0);
+        add_ruled(p, L"STATIC", L"", 0, 24, y + 52, 340, 20, ID_LAST_CHECK, W_FULL, 0);
+        add_ruled(p, L"BUTTON", L"Check Now", BS_PUSHBUTTON, 382, y + 48, 112, 26, ID_CHECK_NOW, A_RIGHT, 0);
         add_ruled(p, L"STATIC", L"Once a day the app looks for a new release on GitHub, and asks before it installs one. Your saves and settings stay as they are.",
-                  0, 24, 212, 460, 34, 0, W_FULL, 220);
-        y = 262;
+                  0, 24, y + 80, 460, 34, 0, W_FULL, 220);
+        y += 130;
     }
     /* The paths take the extra width (they end in an ellipsis when they must);
      * the buttons stay at the right. */
@@ -928,11 +962,18 @@ static LRESULT CALLBACK settings_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         case ID_SHOW_KEYS:
             g_pending.show_level_keys = (int)SendMessageW((HWND)lp, BM_GETCHECK, 0, 0) == BST_CHECKED;
             return 0;
+        case ID_PLANT_ON:
+            if (HIWORD(wp) == CBN_SELCHANGE)
+                g_pending.plant_on_press = SendMessageW((HWND)lp, CB_GETCURSEL, 0, 0) == 1;
+            return 0;
         case ID_SHOW_CURSOR:
             g_pending.show_cursor_plant = (int)SendMessageW((HWND)lp, BM_GETCHECK, 0, 0) == BST_CHECKED;
             return 0;
         case ID_AUTOMATIC_UPDATES:
             g_pending.automatic_updates = (int)SendMessageW((HWND)lp, BM_GETCHECK, 0, 0) == BST_CHECKED;
+            return 0;
+        case ID_DISCORD_PRESENCE:
+            g_pending.discord_presence = (int)SendMessageW((HWND)lp, BM_GETCHECK, 0, 0) == BST_CHECKED;
             return 0;
         case ID_CHECK_NOW:
             /* WinSparkle's own window reports through the callbacks; the page

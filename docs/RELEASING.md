@@ -10,7 +10,10 @@ its release procedure is the same. This repository's workflow builds the `altver
 ## Running the build
 
 First write the release's What's new in `release-notes/<version>.md` and push it: the run stops at
-its first step without it ([release-notes/README.md](../release-notes/README.md)). Then
+its first step without it ([release-notes/README.md](../release-notes/README.md)). When the
+release changes only some apps, its notes say which with an `Updates:` line (say `Updates: Windows`):
+only those apps' update feeds move to it, so iPhone, iPad and Mac players are not told about a
+Windows-only release, and the other way round. The release page still has every file. Then
 Actions > **Build** > Run workflow, with:
 
 | Input | Meaning |
@@ -20,8 +23,10 @@ Actions > **Build** > Run workflow, with:
 | `platforms` | All (default), iPhone/iPad and Mac, or one of iPhone/iPad, Mac, Windows |
 | `variants` | Slim and full (default), Slim, or Full |
 | `publish` | publish the prerelease and update the AltStore source and Mac feed; off = build only |
+| `replace_release` | off (default); on, with `publish`: replace the files of a release that is out already (a rebuild of one platform, say). Off, a published tag stops the run |
 | `release_tag` | optional; empty = `v<app version>` (for example `v0.1.0`, from the profile) |
 | `skip_smoke` | skip the Windows smoke test, so publishing does not wait for it (only after checking a failure yourself) |
+| `from_run` | optional, with `publish`: the number of an earlier test run (from its page's address) whose files to publish instead of building them again ("Publishing a tested run", below) |
 
 The workflow sets `PROFILE=altverz`, so the app name, bundle id, data folder, game manifest and
 artifact prefix all come from `data/profiles/altverz.json` ([MOD-PROFILES.md](MOD-PROFILES.md)).
@@ -38,6 +43,11 @@ two Windows ANGLE builds named in `runtime/win/ANGLE_ZIPS` (`angle-windows-x64-*
 `angle-windows-arm64-*.zip`). For a new game version, attach
 its APK to that draft (Releases > the draft > Edit). **Never publish it.** A fork has no such draft:
 it passes a link.
+
+The same draft keeps the mod's library a game version pins, as `libRFLib-<mod_lib version>.so`
+(for example `libRFLib-1.5.0-R00.so`; `data/game-<version>.json`, `mod_lib`). The mod's own link
+only serves its newest library, so without the kept copy a build fails as soon as the mod
+publishes another one. A local build takes the file with `./build.sh --mod-lib <file>`.
 
 The run uses GitHub's `xcode-27` runner (Xcode 27, the same SDK as a local build; a preview image, so a run can queue); expect the better part of an hour the first time. For both
 variants it builds slim first, packages it, removes intermediate bundles, then builds full with
@@ -69,6 +79,40 @@ How the Windows files are made and updated: [windows-shipping.md](windows-shippi
 For example: `PvZ2-AltVerZ-1.8.3f-Darwin-0.1.0-iOS.ipa`. Slim is a small download; the app
 downloads the game's data (about 1.1 GB) on first launch. Full has the data inside, for an offline
 first launch. Selecting one platform or variant publishes just those files.
+
+**What a publishing run refuses** (`scripts/check-publish.sh`, in the first job, so the run stops in
+seconds, and again just before the upload, in case another run published the tag meanwhile):
+
+- a run on any branch but `main`: a test build of a branch is a run with `publish` off;
+- a tag whose release is published already, unless `replace_release` is on (a new release is a
+  version bump: the profile's `app_version`);
+- a tag that exists without a release on another commit (a version that was not bumped, or a
+  deleted release: look before deleting the tag);
+- `build-inputs`, the draft that holds the build's inputs.
+- an `Updates:` line that leaves out an app whose own files changed since the previous release
+  (`release-notes.py --check-updates`; Markdown files do not count).
+
+The upload step itself also stops on a published release without `replace_release`.
+
+**Publishing a tested run.** The usual release is a test build with `publish` off, checked on the
+devices, then a publishing run. Instead of building everything again, that run can take the test
+run's files: `gh workflow run build.yml --ref main -f publish=true -f from_run=<run number>`. It
+builds and smoke-tests nothing, so the release is the very files that were tested.
+`scripts/check-promote.sh` checks in the first job that:
+
+- the run is a Build run of this repository that passed, and if it built Windows files, both smoke
+  tests passed (a run with `skip_smoke` is no source);
+- its commit is the one being published or an older one in its history, and every file changed
+  since then is Markdown at the top, in `docs/` or in `release-notes/`, or one of the feeds the
+  publish job rewrites (`altstore/source.json`, `sparkle/appcast.xml`,
+  `sparkle/windows-appcast.xml`). Anything else, `VERSION`, the profile, `LICENSE`, the icon
+  or `sparkle/public-key` included, may change what is built, and needs a new test run;
+- it still has this version's files (a test run keeps them for 14 days).
+
+So a fix to the release notes after the test run is fine: the publish job reads them from `main`.
+The tag is made on `main`'s commit, and the run's summary names the run and the commit the files
+came from. Test the release branch as it will land: if `main` has code the branch lacks, merging
+brings that code in, and the check refuses the test run's files.
 
 A run with **Publish** off creates no release, AltStore entry or Mac feed item: it keeps the same files
 as artifacts of the run for 14 days instead, unzipped, so anyone signed in to GitHub can download a test

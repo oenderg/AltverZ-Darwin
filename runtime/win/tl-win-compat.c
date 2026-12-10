@@ -48,7 +48,7 @@ static int ours(const void *p) { return p && hdr_of(p)->magic == TL_MAGIC; }
  * end of some objects -- a 664-byte object, an animated one, takes a byte at +664 as Holiday
  * Mashup's levels start -- which Android's slack (and the Mac's 16-byte rounding) absorb, but
  * an exact-size block on Windows' heap gets its neighbour's header damaged, and a later free
- * closes the game without a word (issue #45, heap corruption 0xc0000374). */
+ * closes the game without a word (Reflourished issue #45, heap corruption 0xc0000374). */
 static size_t size_class(size_t n)
 {
     if (n <= 16) return 16;

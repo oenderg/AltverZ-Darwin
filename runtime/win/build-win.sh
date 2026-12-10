@@ -45,7 +45,7 @@ case "$target" in
         LDX="-mwindows -lwinmm -lshell32 -lole32 -luuid -lcomctl32 -lwinhttp -lgdiplus -ldwmapi -luxtheme -lshlwapi -lcomdlg32" ;;
     game-portable) SRCS="$WIN_CORE $WIN_GAME"; OUT="$REPO/out/win-$PROFILE-portable$SUF/$EXE_NAME.exe"
         LDX="-mwindows -lwinmm -lshell32 -lole32 -luuid -lcomctl32 -lwinhttp -lgdiplus -ldwmapi -luxtheme -lshlwapi -lcomdlg32" ;;
-    settings-test) SRCS="$H/win-settings-test.c $H/../tools/pvz2-windows-settings.c $H/../tools/pvz2-windows-updates.c"; OUT="$BIN/rfl-settings-test.exe"; LDX="-lshell32 -lcomctl32 -lgdi32 -ldwmapi -luxtheme -lshlwapi -lcomdlg32" ;;
+    settings-test) SRCS="$H/win-settings-test.c $H/../tools/pvz2-windows-settings.c $H/../tools/pvz2-windows-updates.c"; OUT="$BIN/rfl-settings-test.exe"; LDX="-lshell32 -lole32 -luuid -lcomctl32 -lgdi32 -ldwmapi -luxtheme -lshlwapi -lcomdlg32" ;;
     *) echo "unknown target $target" >&2; exit 2 ;;
 esac
 UPD_DEFS="-DPVZ2_UPDATES=0"
@@ -64,7 +64,7 @@ for f in $SRCS; do
             flags="-DPVZ2_APP_VERSION=\"$VERSION\""
             ;;
     esac
-    if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ "$REPO/VERSION" -nt "$o" ] || [ "$H/../tools/pvz2-windows-settings.h" -nt "$o" ] || [ "$H/../tools/pvz2-windows-updates.h" -nt "$o" ] || [ "$H/../tools/pvz2-windows-identity.h" -nt "$o" ] || [ "$H/compat/win-compat.h" -nt "$o" ] || [ "$PROFILE_DIR/pvz2-profile-generated.h" -nt "$o" ]; then
+    if [ ! -f "$o" ] || [ "$f" -nt "$o" ] || [ "$REPO/VERSION" -nt "$o" ] || [ "$H/../tools/pvz2-windows-settings.h" -nt "$o" ] || [ "$H/../tools/pvz2-windows-updates.h" -nt "$o" ] || [ "$H/../tools/pvz2-windows-identity.h" -nt "$o" ] || [ "$H/../tools/pvz2-discord.h" -nt "$o" ] || [ "$H/compat/win-compat.h" -nt "$o" ] || [ "$PROFILE_DIR/pvz2-profile-generated.h" -nt "$o" ]; then
         "$H/cc.sh" "$f" $flags -c -o "$o"
     fi
     OBJS="$OBJS $o"

@@ -54,6 +54,7 @@
 #include "pvz2-file-picker.h"
 #include "pvz2-badge-style.h"
 #include "pvz2-cursor-art.h"
+#include "pvz2-discord.h"
 #include "pvz2-device-info.h"
 
 static bool open_game_url(const char *url)
@@ -146,6 +147,14 @@ static NSString *const kConfirmQuit = @"confirmQuit";
 static bool confirm_quit(void)
 {
     id v = [[NSUserDefaults standardUserDefaults] objectForKey:kConfirmQuit];
+    return v ? [v boolValue] : true;
+}
+/* Discord Rich Presence is on by default: a missing preference is on, and the
+ * settings window writes the same key when the player toggles it. */
+static NSString *const kDiscordPresence = @"discordPresence";
+static bool discord_presence_enabled(void)
+{
+    id v = [[NSUserDefaults standardUserDefaults] objectForKey:kDiscordPresence];
     return v ? [v boolValue] : true;
 }
 /* The scale the game draws at: the display's own -- or, with "Sharper on
@@ -1251,7 +1260,8 @@ static void *tapper(void *arg)
 
 static NSString *const kSlotKey[PVZ2_SLOT_COUNT] = {
     @"seedSlot1", @"seedSlot2", @"seedSlot3", @"seedSlot4",
-    @"seedSlot5", @"seedSlot6", @"seedSlot7", @"seedSlot8"
+    @"seedSlot5", @"seedSlot6", @"seedSlot7", @"seedSlot8",
+    @"seedSlot9", @"seedSlot10"
 };
 static NSString *const kShovelKey = @"shovelKey";
 static NSString *const kFastForwardKey = @"fastForwardKey";
@@ -2790,7 +2800,7 @@ static void cursor_preview_tick(void)
         g_cursor_drawn_generation = s.generation;
         g_cursor_layer.contents = nil;
         g_cursor_layer.hidden = YES;
-        NSString *key = s.kind == TL_PVZ2_CURSOR_PLANT
+        NSString *key = s.kind == TL_PVZ2_CURSOR_PLANT || s.kind == TL_PVZ2_CURSOR_TOOL
             ? [@"IMAGE_UI_PACKETS_" stringByAppendingString:[@(s.plant) uppercaseString]]
             : s.kind == TL_PVZ2_CURSOR_SHOVEL ? @"IMAGE_UI_HUD_INGAME_SHOVEL_ICON"
             : s.kind == TL_PVZ2_CURSOR_PLANT_FOOD ? @"IMAGE_UI_HUD_INGAME_PLANTFOOD_BUTTON" : nil;
@@ -2800,7 +2810,7 @@ static void cursor_preview_tick(void)
     bool cross = false, keep_band = false;
     int col = -1, row = -1, x0 = 0, x1 = 0, y0 = 0, y1 = 0, left = 0, right = 0, top = 0, bottom = 0;
     if (visible && (s.kind == TL_PVZ2_CURSOR_PLANT || s.kind == TL_PVZ2_CURSOR_SHOVEL ||
-                    s.kind == TL_PVZ2_CURSOR_PLANT_FOOD) && s.grid_valid) {
+                    s.kind == TL_PVZ2_CURSOR_PLANT_FOOD || s.kind == TL_PVZ2_CURSOR_TOOL) && s.grid_valid) {
         col = tl_cursor_grid_axis(&s, 0, (int)((float)sx + .5f));
         row = tl_cursor_grid_axis(&s, 1, (int)((float)sy + .5f));
         cross = col >= 0 && col < s.columns && row >= 0 && row < s.rows;
@@ -2891,8 +2901,19 @@ static void cursor_preview_tick(void)
         double row_height = s.grid_valid ? 76.0 * s.app_scale * s.camera_scale * size.height / s.app_h
                                          : size.height * 0.14;
         double side = row_height * 0.65;
-        g_cursor_layer.frame = CGRectMake(sx * size.width / s.surface_w - side / 2,
-                                         sy * size.height / s.surface_h - side / 2, side, side);
+        double w = side, h = side, shift = 0;
+        CGImageRef art = (__bridge CGImageRef)g_cursor_layer.contents;
+        if (s.kind == TL_PVZ2_CURSOR_TOOL && art) {
+            /* A tool's picture is wider than a plant's (239x156 for a Bowling Bulb, its
+             * streaks included, against about 150 for a plant): drawn at a plant picture's
+             * scale, not fitted whole into the plant's square, with a projectile's bulb
+             * (right of centre) under the pointer. */
+            w = side * CGImageGetWidth(art) / PVZ2_PACKET_ART_SIDE;
+            h = side * CGImageGetHeight(art) / PVZ2_PACKET_ART_SIDE;
+            if (!strncmp(s.plant, "tools_projectile", 16)) shift = PVZ2_PROJECTILE_ART_SHIFT * w;
+        }
+        g_cursor_layer.frame = CGRectMake(sx * size.width / s.surface_w - w / 2 - shift,
+                                         sy * size.height / s.surface_h - h / 2, w, h);
     }
     g_cursor_layer.hidden = !visible;
     [CATransaction commit];
@@ -3259,6 +3280,8 @@ static void start_updater(void)
                                                           object:nil queue:NSOperationQueue.mainQueue
                                                       usingBlock:^(NSNotification *note) {
             (void)note;
+            tl_pvz2_set_plant_on_press([[NSUserDefaults standardUserDefaults] boolForKey:@"plantOnPress"]);
+            tl_discord_set_enabled(discord_presence_enabled() ? 1 : 0);
             [g_view followDisplayScale];
             [g_view badgesSettingChanged];
             [g_view cursorSettingChanged];
@@ -3481,6 +3504,7 @@ static void start_updater(void)
     tl_pvz2_set_native_shovel(native_shovel_mode());
     /* The native seed pick: the game's own press. */
     tl_pvz2_set_seed_pick(native_seed_pick_mode());
+    tl_pvz2_set_plant_on_press([[NSUserDefaults standardUserDefaults] boolForKey:@"plantOnPress"]);
 
     /* The guest's own memory warning. The game's Java has no memory callback
      * at all, so the host is the activity: the host is told about the memory
@@ -3539,6 +3563,23 @@ static void start_updater(void)
     tl_log_line("macos: apk %s", config.apk_path);
     tl_log_line("macos: egl [%s] gles [%s]", config.angle_egl ? config.angle_egl : "(null)",
                 config.angle_gles ? config.angle_gles : "(null)");
+
+    /* Discord Rich Presence runs on its own thread, off the game's GL thread.
+     * The name, icon asset and button live in pvz2-discord.h; the id is empty
+     * until the user creates the application. A launch override lets a test
+     * use its own id without touching the shipped one. A profile without its
+     * own Discord application (AltVerZ for now) starts nothing. */
+    if (PVZ2_PROFILE_DISCORD) {
+        NSString *override = nil;
+        const char *env = getenv("TL_DISCORD_APP_ID");
+        if (env && *env) override = @(env);
+        for (NSString *arg in NSProcessInfo.processInfo.arguments)
+            if ([arg hasPrefix:@"--discord-app-id="])
+                override = [arg substringFromIndex:@"--discord-app-id=".length];
+        struct timeval tv; gettimeofday(&tv, NULL);
+        unsigned long long ms = (unsigned long long)tv.tv_sec * 1000 + (unsigned)tv.tv_usec / 1000;
+        tl_discord_start(ms, override.UTF8String, discord_presence_enabled() ? 1 : 0, tl_log_line);
+    }
 
     pthread_attr_t attr; pthread_attr_init(&attr); pthread_attr_setstacksize(&attr, 8u << 20);
     pthread_t thread;
@@ -3690,6 +3731,9 @@ static void start_updater(void)
 - (void)applicationWillTerminate:(NSNotification *)notification
 {
     (void)notification;
+    /* Clear the activity before the process leaves. The call is bounded, so a
+     * Discord that stopped answering cannot hold up the quit. */
+    if (PVZ2_PROFILE_DISCORD) tl_discord_stop();
     /* The guest is an Android game: it expects to be told that the app is going
      * away, and it saves on that event. The call waits for the guest, so the
      * save is on the disk before the process leaves.

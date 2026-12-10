@@ -7,6 +7,23 @@ in the build id and five rodata strings, so the addresses below hold for both.
 
 ## 1. See what changed
 
+### Scheduled update watcher
+
+`.github/workflows/watch-game.yml` checks every six hours and can be run manually. It reads
+only the small `liblatesttimerelease` and `live/latest.json` feeds linked below, comparing the
+library SHA-256 and the OBB hash, size and full URL with the sole `data/game-*.json` pin.
+It opens one `game-update` issue for changed values not already reported in an open labeled
+issue. Keep the label and hidden identity markers for deduplication. Unreachable or malformed
+feeds are logged and skipped. No game files are downloaded and no pins are changed.
+
+Run `python3 scripts/watch-game.py --dry-run` locally, or add `--pin path/to/copy.json` to test
+another pin without editing the repository. Dry runs never contact GitHub. Normal unchanged
+runs are silent. The workflow grants only `issues: write` and serializes runs to avoid duplicates.
+There is no separate APK/version signal in these feeds: they detect new releases when their
+library or OBB changes, but an APK-only release with identical live data needs a manual check.
+
+### Compare the libraries
+
 ```sh
 unzip -o -q new.apk 'lib/arm64-v8a/*.so' -d new
 shasum -a 256 new/lib/arm64-v8a/*.so
@@ -48,9 +65,20 @@ store the mod makes; `converter/aot-hooks.py <log> --json` reduces the log to th
 address, and two runs are diffed to check the set is deterministic (`aot-hooks.py <logA> <logB>`).
 The table's `meta` section records the address spaces used.
 
-**Not yet re-verified from this repository**: the translating loader is still part of `runtime/`
-but nothing here builds or tests that route today. Expect work here, and please document what it
-took.
+With the old table the game may not get past its first frames (1.5.0 stopped after four: 169 of its
+hooks were not in 1.4.2's table); the hooks are all asked for before that, so the log is complete.
+Then build again (a changed table converts the libraries again) and run again the same way: the log
+must have no `is not baked` line, and `aot-hook-sites.py <log> --check data/hooks-<new>.json` must
+say the table holds exactly the sites asked for. A hook the game asks for later (none so far) would
+show as an `is not baked` line in `pvz2.log`: search for it after playing.
+
+**When `libPVZ2.so` changed**, the old table's sites are wrong and the converted build cannot start
+from them. 1.4.2's table was recorded through Husk's translating loader (the unconverted `.so`
+files, `TL_AOT_DIR` unset) on a Mac, with `TL_CODEWRITE_LOG=<file>`, which logs every code store the
+mod makes; `converter/aot-hooks.py <log> --json` reduces the log to the final value per address.
+That route is still part of `runtime/` but nothing here builds or tests it today. An empty table
+and the trace above may be enough (the hooks are asked for at start-up, before the game needs
+them); try that first, and please document what it took.
 
 ## 4. Game addresses
 
@@ -105,5 +133,5 @@ call and kill the test run, so use a copied save and `TL_PVZ2_FRAMES` on the fir
 
 A full build (`./build.sh --profile <id> --apk new.apk`, no `--quick`), then on the Mac ([TESTING.md](TESTING.md)):
 the first launch (Welcome screen), the title, the map, a level played for a minute with each keyboard
-action (1-4, Q W E R, S, Space, Tab, Esc), going to the background and back, a resize and full screen after
+action (1-4, Q W E R, 5, T, S, Space, Tab, Esc), going to the background and back, a resize and full screen after
 start-up. Then the same on an iPhone or iPad by hand. Note what you could not test in the pull request.

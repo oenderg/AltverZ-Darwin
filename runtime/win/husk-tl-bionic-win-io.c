@@ -289,7 +289,7 @@ static int b_close(int fd) { forget_fd(fd); int r = _close(fd); if (r) SET_ERRNO
 static int64_t b_read(int fd, void *buf, size_t n) {
     if (is_random_fd(fd)) { BCryptGenRandom(NULL, buf, (ULONG)n, BCRYPT_USE_SYSTEM_PREFERRED_RNG); return (int64_t)n; } int r = _read(fd, buf, n > 0x7fffffff ? 0x7fffffff : (unsigned)n); if (r < 0) SET_ERRNO(); return r; }
 /* The fortified read(): the mod's library reads through it (its random numbers, from
- * /dev/urandom). Missing, it read nothing forever and the game froze (#40). */
+ * /dev/urandom). Missing, it read nothing forever and the game froze (Reflourished issue #40). */
 static int64_t b___read_chk(int fd, void *buf, size_t n, size_t bufsz)
 {
     if (n > bufsz) { tl_log_line("bionic: __read_chk overflow (%zu bytes into %zu)", n, bufsz); abort(); }

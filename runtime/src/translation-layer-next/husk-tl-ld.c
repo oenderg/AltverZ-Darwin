@@ -1425,6 +1425,8 @@ static void tl_tlsdesc_entry(void) {}
 #endif
 #if defined(__x86_64__)
 /* The descriptor's resolver as the guest calls it: x0 = the descriptor, the answer in x0, every other register kept. */
+#include <assert.h>   /* cpu.h is C23: static_assert and alignof under gnu11 */
+#include <stdalign.h>
 #include "common/cpu/aarch64/cpu.h"
 static void tlsdesc_raw(struct CPU *c, void *user) { (void)user; c->x[0] = tl_tls_offset(((const uint64_t *)(uintptr_t)c->x[0])[1]); }
 uint64_t tl_x64_tlsdesc_stub(void)

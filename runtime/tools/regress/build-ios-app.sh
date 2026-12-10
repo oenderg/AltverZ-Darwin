@@ -5,7 +5,7 @@
 #
 #   tools/regress/build-ios-app.sh [out-dir]
 #
-# VERSION sets the app version; data/game-1.4.2.json sets the game version.
+# VERSION sets the app version; data/game-1.5.0.json sets the game version.
 # APP_BUILD overrides the build number (default: major*10000 + minor*100 + patch).
 # BUNDLE_ID overrides the public ID for a development provisioning profile.
 #
@@ -285,7 +285,7 @@ KEYCHAIN_ARG=()
 ENT_ARG=()
 [ -n "$ENTITLEMENTS" ] && ENT_ARG=(--entitlements "$ENTITLEMENTS")
 # TrollStore grants whatever the app asks for, and on iOS 15+ with an A12 or later an app
-# that asks for one of these is killed at launch, with no log and no crash report (#11).
+# that asks for one of these is killed at launch, with no log and no crash report (Reflourished issue #11).
 if [ -n "$ENTITLEMENTS" ] && grep -qE '<key>(dynamic-codesigning|com\.apple\.private\.cs\.debugger|com\.apple\.private\.skip-library-validation)</key>' "$ENTITLEMENTS"; then
     echo "$ENTITLEMENTS asks for an entitlement that kills the app at launch under TrollStore" >&2
     exit 1

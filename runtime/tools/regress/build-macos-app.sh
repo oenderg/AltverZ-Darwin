@@ -10,10 +10,10 @@
 #   GAME_APK       the game's APK
 #   GAME_OBB       the game's expansion file (the assets); leave it out for a slim app
 #   OBB_URLS, OBB_SHA256, OBB_SIZE   where a slim app downloads the expansion file from
-#   OBB_NAME       the expansion file's name (default: 1.4.2's, main.675.com.ea.game.pvz2_rfl.obb)
+#   OBB_NAME       the expansion file's name (default: 1.5.0's, main.675.com.ea.game.pvz2_rfl.obb)
 #   APP_BUILD      override the build number (default: major*10000 + minor*100 + patch)
-# The app version comes from VERSION; the game version comes from data/game-1.4.2.json.
-#   GAME_CDN_TAR   the mod's CDN archive (1.4.2.main.tar)
+# The app version comes from VERSION; the game version comes from data/game-1.5.0.json.
+#   GAME_CDN_TAR   the mod's CDN archive (1.5.0.main.tar)
 #   ANGLE_EGL      ANGLE's libEGL.dylib   (default: the copy inside Steam's CEF)
 #   ANGLE_GLES     ANGLE's libGLESv2.dylib
 #   SPARKLE_DIR    where Sparkle.framework is (scripts/fetch-sparkle.sh)
@@ -94,7 +94,9 @@ echo "==> compiling the host and the translation layer"
 # The same source set as the off-screen harness (tools/regress/build.sh), with the Mac
 # host in place of the harness's main().
 . "$R/tools/regress/pvz2-sources.sh"
-SRCS="$R/tools/pvz2-macos.m $R/tools/pvz2-cursor-art.m $R/tools/vendor/zstd/zstddeclib.c $(pvz2_runtime_sources | tr '\n' ' ')"
+# Discord's Rich Presence is shared with the Windows host: one protocol file and
+# one transport per platform. It is not in pvz2-sources.sh, so iOS builds none of it.
+SRCS="$R/tools/pvz2-macos.m $R/tools/pvz2-cursor-art.m $R/tools/pvz2-discord.c $R/tools/pvz2-discord-macos.c $R/tools/vendor/zstd/zstddeclib.c $(pvz2_runtime_sources | tr '\n' ' ')"
 # The settings window is SwiftUI: one Swift file, compiled to an object and linked
 # with the rest (the Swift runtime is the system's own). The profile's Swift constants
 # (the app's name) are compiled beside it.

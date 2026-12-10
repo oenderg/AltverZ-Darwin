@@ -56,22 +56,14 @@ has no non-system dependency.
 ```
 WINMM.dll SHELL32.dll COMCTL32.dll WINHTTP.dll bcrypt.dll GDI32.dll GDIPLUS.dll USER32.dll KERNEL32.dll ADVAPI32.dll
 api-ms-win-core-synch-l1-2-0.dll, api-ms-win-crt-* (as above)
-libwinpthread-1.dll, libLLVM-23.dll
+libwinpthread-1.dll
 ```
 
-`libLLVM-23.dll` imports `libffi-8.dll`, `zlib1.dll`, `libzstd.dll`, `libxml2-16.dll`,
-`libc++.dll` and `libiconv-2.dll`; those are the other files the zip adds. They all come
-from MSYS2's `clang64` tree (LLVM 23), the toolchain the x86-64 build is made with. The
-zip needs all eight:
-
-```
-libLLVM-23.dll libwinpthread-1.dll libc++.dll libffi-8.dll zlib1.dll libzstd.dll
-libxml2-16.dll libiconv-2.dll
-```
-
-A static LLVM link would remove `libLLVM-23.dll` and its companions, but MSYS2's static
-LLVM is 440 MB of component libraries and the link is a separate piece of work; the
-dynamic library is what the build uses now.
+`libwinpthread-1.dll` comes from MSYS2's `clang64` tree, the toolchain the x86-64 build is
+made with, and is the one file the zip adds beside the program. libc++ and libunwind are linked
+into the program, and ScarletNX's recompiler makes the game's code with its own x86-64 back end,
+so there is no LLVM DLL (until ScarletNX's commit c2057750a3 the program shipped
+`libLLVM-23.dll` and six other DLLs it brought, about 170 MB).
 
 ## The installer
 

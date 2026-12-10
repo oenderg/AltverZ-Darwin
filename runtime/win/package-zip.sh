@@ -14,8 +14,8 @@
 #                          prebuilt/win-x64 (runtime/win/build-angle.cmd makes them)
 #   --exe-arm64 FILE       default out/win-<profile>-portable/<app name>.exe
 #   --exe-x64 FILE         default out/win-<profile>-x64-portable/<app name> x64.exe
-#   --x64-runtime DIR      extra DLLs the x64 program imports (libLLVM-23.dll,
-#                          libc++.dll, ...); every .dll in it is copied
+#   --x64-runtime DIR      extra DLLs the x64 program imports (libwinpthread-1.dll,
+#                          x64/collect-dlls.sh's folder); every .dll in it is copied
 #   --out DIR              where the zips land (default out/zips)
 #
 # The zip programs come from the game-portable targets (build-win.sh game-portable,
@@ -23,9 +23,8 @@
 # with WinSparkle, is what runtime/win/installer/build-installer.sh stages.
 #
 # The ARM64 program is linked statically (no runtime DLLs); the x64 program
-# needs libLLVM-23.dll and libwinpthread-1.dll unless it was linked with a
-# static LLVM. Those come from MSYS2's clang64, or from llvm-mingw's own
-# runtime for libc++/libwinpthread/libunwind.
+# needs libwinpthread-1.dll from MSYS2's clang64 (libc++ and libunwind are
+# linked into it).
 set -e
 H="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$H/../.." && pwd)"

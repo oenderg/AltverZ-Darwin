@@ -42,10 +42,7 @@ fi
 # The x64 DLLs' licenses (collect-dlls.sh stops the build when the set changes; this says so sooner)
 license_of() {
     case "$1" in
-        libc++.dll) echo x64/libc++.txt ;;   libffi-8.dll) echo x64/libffi.txt ;;
-        libiconv-2.dll) echo x64/libiconv.txt ;;   libllvm-23.dll) echo x64/LLVM.txt ;;
-        libwinpthread-1.dll) echo x64/winpthreads.txt ;;   libxml2-16.dll) echo x64/libxml2.txt ;;
-        libzstd.dll) echo zstd.txt ;;   zlib1.dll) echo x64/zlib.txt ;;
+        libc++.dll) echo x64/libc++.txt ;;   libwinpthread-1.dll) echo x64/winpthreads.txt ;;
     esac
 }
 expected="$(sed -n 's/^EXPECTED="\(.*\)"$/\1/p' runtime/win/x64/collect-dlls.sh)"
@@ -90,6 +87,9 @@ if python3 scripts/release-notes.py --assets "$tmp/assets.json" --version "$VERS
 else
     problem "scripts/release-notes.py failed: $(cat "$tmp/err")"
 fi
+# The notes' Updates line (which apps' update feeds move) must name apps the script knows.
+python3 scripts/release-notes.py --updates --version "$VERSION" > /dev/null 2> "$tmp/err" ||
+    problem "$(cat "$tmp/err")"
 
 files="$(git ls-files '*.md' 'release-notes/*' | grep -v -e '^runtime/tools/vendor/' -e '^converter/third_party/')"
 hits="$(printf '%s\n' "$files" | xargs grep -n $'\xe2\x80\x94' 2>/dev/null)"

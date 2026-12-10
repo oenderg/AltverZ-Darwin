@@ -28,7 +28,7 @@ host (`runtime/tools/pvz2-windows.c`), the settings window
 zip's program: the same sources with no updater at all. The installed one links WinSparkle
 (`prebuilt/winsparkle/arm64`, fetched by `runtime/win/fetch-winsparkle.sh`) and needs
 `WinSparkle.dll` beside it; the portable one neither links nor ships it. Both need `libEGL.dll`
-and `libGLESv2.dll` (ANGLE) beside them, and `Game/pvz2.apk` (with `Game/1.4.2.main.tar` when
+and `libGLESv2.dll` (ANGLE) beside them, and `Game/pvz2.apk` (with `Game/1.5.0.main.tar` when
 the APK is the slim one).
 
 The x64 program (`runtime/win/x64/build-x64.sh`) takes the same `game`/`game-portable` targets
@@ -47,20 +47,21 @@ It needs what the ARM64 build needs (`runtime/win/setup-toolchain.sh` unpacks ll
 another copy, a Linux host's own release) and `cmake`, `ninja`, `git`, `curl`, `zstd`, `python3` and a `clang`
 for the one helper ScarletNX runs while it builds. The script then:
 
-1. unpacks the MSYS2 CLANG64 packages pinned in `runtime/win/x64/cross/msys2-sysroot.txt` (versions and SHA-256
-   hashes, the same versions as `msys2-clang64.txt`): LLVM 23's headers, CMake package and import library for
-   Windows, and the DLLs the program ships with (`runtime/win/x64/cross/setup-sysroot.sh`);
+1. unpacks the MSYS2 CLANG64 package pinned in `runtime/win/x64/cross/msys2-sysroot.txt` (version and SHA-256
+   hash, the same version as `msys2-clang64.txt`): `libwinpthread-1.dll`, the one DLL the program ships with
+   (`runtime/win/x64/cross/setup-sysroot.sh`);
 2. builds ScarletNX's recompiler library at the pinned commit with `scarletnx.patch` for x86-64 Windows
    (`x64/scarletnx/build-scarletnx.sh` with `X64_CROSS_SYSROOT` set; ScarletNX's own CMake supports this
-   cross-build, its `windows-cross` preset, and takes LLVM from the sysroot's CMake package);
+   cross-build, its `windows-cross` preset);
 3. builds the program (`x64/build-x64.sh`, same script, llvm-mingw's x86-64 tools) and collects the DLLs it
    needs (`x64/collect-dlls.sh`) into `out/win-<profile>-x64-runtime`, which `package-zip.sh` and
    `build-installer.sh` take as `--x64-runtime`.
 
-The compiler, C runtime and Windows headers are llvm-mingw's; only LLVM and the DLLs come from MSYS2, so the
-runtime DLLs are the same files the MSYS2 build ships. The program's own C++ (the dark mode shim) links libc++
-and libunwind statically, so the process has one libc++ DLL, the one `libLLVM-23.dll` brings, and the program
-imports only `libLLVM-23.dll` and `libwinpthread-1.dll` besides Windows' own. `collect-dlls.sh` stops when a
+The compiler, C runtime and Windows headers are llvm-mingw's; only `libwinpthread-1.dll` comes from MSYS2, so
+it is the same file the MSYS2 build ships. ScarletNX's recompiler makes the game's code itself (its own x86-64
+back end; there is no LLVM in it since its commit c2057750a3), and the program's own C++ (the dark mode shim)
+links libc++ and libunwind statically in both builds, so the program imports only `libwinpthread-1.dll` besides
+Windows' own. `collect-dlls.sh` stops when a
 program imports a `lib*.dll` it cannot find, so a missing runtime DLL fails the build, not the player's start.
 A cross-built program starts, translates the game from scratch and plays under CrossOver on a Mac; the MSYS2
 build stays the one the release workflow publishes until the cross-built one has run on a Windows PC. The
@@ -234,8 +235,8 @@ window's DPI, and they shrink in a narrow bar and disappear below about 20 px.
 a native Windows test of defaults, old INI migration and round-trip persistence.
 It uses and deletes its own temporary INI, never the player's settings.
 
-The shortcuts are the Mac host's, from `runtime/tools/pvz2-keys.h`: 1-4 and Q W E R pick seed
-packets 1-8, S the shovel, F plant food, Tab fast-forward, Space collects suns and coins, and
+The shortcuts are the Mac host's, from `runtime/tools/pvz2-keys.h`: 1-4, Q W E R, 5 and T pick seed
+packets 1-10, S the shovel, F plant food, Tab fast-forward, Space collects suns and coins, and
 Z X C the level's power-ups. They use the game's own card press and shovel, as on the Mac.
 Gameplay offers the in-level key labels, pointer preview and cross brightness. The pointer
 preview ticks at the display's refresh rate with a high-resolution timer, and the plant follows
@@ -263,7 +264,7 @@ that link without opening it, as on the Mac, for tests.
 
 A Windows zip carries no OBB (the game's 1.3 GB of assets), so the first start downloads it
 before the game runs, as the Mac and iPad slim apps do: from the link in
-`runtime/win/pvz2-obb-win.h` (the first `obb_urls` entry in `data/game-1.4.2.json`, which the
+`runtime/win/pvz2-obb-win.h` (the first `obb_urls` entry in `data/game-1.5.0.json`, which the
 Mac build writes into its Info.plist), checked against the same size and sha256, and put in
 `<data>/sdcard/Android/obb/com.ea.game.pvz2_rfl/` through a `.part` file and an atomic move.
 A small window shows the progress and a Cancel button; a failure explains itself and offers
@@ -285,10 +286,21 @@ letters and digits. It has no Tab or arrow symbols, and the system symbol fonts 
 to survive the outline, so the host draws those five as filled paths (a fat arrow, and Tab's
 arrow into a bar), sheared like the Mac's italic. Without the file the labels use Segoe UI.
 
+## Import and export
+
+The game's Settings > Import/Export entries use Windows' common item dialogs,
+owned by the game window on its UI thread. Imports choose a file (quests use a
+`.zip` filter); exports suggest the game's timestamped name. Opening a picker
+leaves full screen and stays windowed afterwards. The game keeps rendering while
+the dialog is open; cancel changes nothing. Invalid levels show "Level Not Imported".
+Save imports go to the resolved saves folder's `files/No_Backup/pp.dat.imported`,
+which the game's save loader picks up on restart. The application manifest selects
+UTF-8 for Windows' narrow file APIs so the driver's paths retain Unicode names.
+
 ## Live content
 
 `husk-tl-cdn-win.c` fetches the live content over WinHTTP from the project's own CDN
-(`https://reflourished.ducnguyen.org/cdn/1.4.2.main.tar`), with the Mac client's rules:
+(`https://reflourished.ducnguyen.org/cdn/1.5.0.main.tar`), with the Mac client's rules:
 only that host on https port 443, no redirects, 30 s without data and 60 s in total, the
 server's `Date` required, and the body must be a complete gzip archive before it replaces
 the saved copy atomically. A failed fetch answers with the saved archive dated now.
@@ -330,6 +342,34 @@ clip the status line.
 
 `python3 runtime/win/test-progress.py` exercises the production estimator block without
 Windows or game data, including 100/120/540-second synthetic runs, gating, stalls and completion.
+
+## Where the x64 build spends its time
+
+`TL_X64_HOT=<seconds>` (default 5) starts a sampler in the x64 build. About every millisecond it reads
+where each guest thread is (a thread whose cycle count did not move is counted as waiting) and every
+`<seconds>` logs, per thread, its busy share and its busiest places: a translated guest function by its
+guest address, or a host module's function as the nearest export below it (a system DLL's internal
+function shows under the export before it). Time outside translated code is also listed by its caller,
+the first stack word that points into the .exe (an offset for `llvm-symbolizer --obj`) or into
+translated code; a hit in the .exe's data is a stale word and means nothing. Frames of 34 ms or more are
+logged with the places their samples fell in, and each window ends with the host functions the guest
+called most. The guest address minus `0x5a0000000000` minus libPVZ2's start (`0x1bc000`) is the offset
+in `libPVZ2.so`.
+
+Two costs it found (#36, a fast PC with a 1000 Hz mouse):
+
+- **The floating-point control word.** ScarletNX's code checked MXCSR (STMXCSR) on every generated
+  function's entry and reset it when it drifted (`snx_fp_env` in the LLVM days; its native x86-64 back
+  end now does it inline, in the functions that use the host's floating point). In call-heavy guest code
+  (the seed picker's list while it scrolls) that was up to half of a slow frame. Windows x64 keeps
+  MXCSR's control bits callee-saved, so `scarletnx.patch` leaves the check out on Windows (and changes
+  the module cache's key, so a PC translates once more) and `husk-tl-x64.c` sets the default word where
+  it starts a run of translated code.
+- **Polygon trimming.** The News page asks the engine to trim about 50,000 polygons to a rectangle every
+  frame (GAME-NOTES, "Other things that cost time"); translated, with a host memcpy per kept corner, that
+  held it at about 41 fps. The driver hooks that function on x86-64 and answers the polygons that are
+  wholly inside or wholly past an edge itself (pixel-identical captures with it on and off; 172 to 175
+  fps on a 175 Hz display). `TL_PVZ2_NO_CLIP_SHORTCUT=1` turns it off.
 
 ## Pointer overlay measurements
 
@@ -377,7 +417,7 @@ running, Setup offers to close it, and a close from another program skips the ga
 
 ## Zips
 
-`runtime/win/package-zip.sh --arch all --apk <apk> [--tar <1.4.2.main.tar>]` makes
+`runtime/win/package-zip.sh --arch all --apk <apk> [--tar <1.5.0.main.tar>]` makes
 `out/zips/PvZ2-Reflourished-<game>-Darwin-<version>-Windows-{ARM64,x64}.zip`: the portable program, ANGLE and
 its license, a `licenses` folder (below), `Game/` (the APK and the CDN archive), a `portable` file and a README. The
 `portable` file is what makes the program keep everything in `data\` beside the .exe (saves,
@@ -389,9 +429,8 @@ script takes the portable programs from `out/win-portable` and `out/win-x64-port
 `--angle`), and the x64 program's compiler DLLs from `out/win/x64-runtime` (`--x64-runtime`).
 
 The ARM64 program is linked statically and imports only Windows DLLs. The x64 program
-imports `libLLVM-23.dll`, `libwinpthread-1.dll`, `libc++.dll`, `libffi-8.dll`, `zlib1.dll`,
-`libzstd.dll`, `libxml2-16.dll` and `libiconv-2.dll` from MSYS2's clang64 (LLVM 23); they go
-in the zip beside the program, and Windows' own DLLs come from the system. See
+imports `libwinpthread-1.dll` from MSYS2's clang64 besides Windows' own; it goes in the zip
+beside the program, and Windows' own DLLs come from the system. See
 `docs/windows-shipping.md` for where the ANGLE copies come from and how to refresh them.
 
 ## Licenses
@@ -400,7 +439,7 @@ Both the setup's trees and the zips carry a `licenses` folder from `runtime/win/
 `README.txt` (what each part is, its license and where its source is), our `LICENSE` as
 `PvZ2-Reflourished.txt`, darkmodelib's MPL-2.0 and MIT texts and Zstandard's (both built into
 the program), and for x64 also ScarletNX's GPLv3 (the x64 program as a whole is distributed
-under GPLv3) and the licenses of the MSYS2 DLLs beside it. ANGLE's and WinSparkle's stay beside
+under GPLv3), libc++'s (built into it) and winpthreads' (the MSYS2 DLL beside it). ANGLE's and WinSparkle's stay beside
 the program as `LICENSE-ANGLE.txt` and `LICENSE-WinSparkle.txt`. When the x64 program's DLL list
 changes, update `runtime/win/licenses/x64` (the texts are in MSYS2's `/clang64/share/licenses`).
 
@@ -427,10 +466,10 @@ runtime/win/x64/collect-dlls.sh "out/win-x64-portable/PvZ2 Reflourished x64.exe"
 ```
 
 `runtime/win/x64/msys2-clang64.txt` pins every CLANG64 package the build uses, dependencies
-included, to the versions the release was tested with: the eight DLLs beside the x64 program
-come from them, so a new LLVM is a deliberate change, tested on a PC first. `collect-dlls.sh`
-follows the program's imports into `/clang64/bin` and stops when the set differs from the eight
-`runtime/win/licenses/x64` covers.
+included, to the versions the release was tested with: the compiler, the libc++ linked into the
+program and `libwinpthread-1.dll` beside it come from them, so a new version is a deliberate change,
+tested on a PC first. `collect-dlls.sh` follows the program's imports into `/clang64/bin` and stops
+when the set differs from the one `runtime/win/licenses/x64` covers.
 
 The release workflow (`.github/workflows/build.yml`, docs/RELEASING.md) does all of this: a
 macOS job builds the ARM64 programs, a `windows-2025` job the x86-64 ones, the setup (Inno Setup

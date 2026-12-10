@@ -79,6 +79,7 @@
 void *tl_jni_native_host(const char *cls, const char *name, const char *sig);
 #define tl_jni_native(c, n, s) tl_jni_native_host((c), (n), (s))
 #define GUEST_FN(p, sig) ((p) ? tl_x64_host_fn((uint64_t)(uintptr_t)(p), (sig)) : NULL)
+static void clip_shortcut_install(tl_lib *rfl);
 #else
 #define GUEST_FN(p, sig) ((void *)(p))
 #endif
@@ -694,8 +695,14 @@ static void J_config_write_bool(tl_jcall *c)
 typedef struct { uint32_t id; int phase, x, y, px, py; double time_s; } pvz_touch;
 static pvz_touch g_cursor_check_down;
 static bool g_cursor_check_queued;
-/* The board where a key's pick or shovel was just cancelled (Reflourished issue #48),
- * and how many event calls a lawn press has been held back since. */
+static atomic_int g_plant_on_press;
+/* Only the game thread owns these identities. A matching live pending cursor,
+ * not this saved address alone, authorizes completing a click on press. */
+static uint64_t g_key_cursor_board, g_key_cursor;
+static uint32_t g_press_swallowed_id;
+static bool guest_key_cursor_pending(void);
+/* The board where a key's pick or shovel was just cancelled (Reflourished issue #48), and how
+ * many event calls a lawn press has been held back since. */
 static uint64_t g_cancel_board;
 static int g_cancel_held;
 static bool guest_cancelled_cursor_listening(void);
@@ -772,6 +779,14 @@ static uint32_t touch_id_for(int phase, int host_id)
 static void J_process_events(tl_jcall *c)
 {
     static int calls;
+    /* The game calls this in a loop until it gets nothing, once a frame. A drain is
+     * one such loop. Each finger gets at most one move a drain, as Android hands the
+     * game its input once a frame: with a fast mouse (8000 Hz) and a screen whose
+     * moves cost the game time (the seed picker), a new move was always waiting by
+     * the next call, so the loop and the frame went on and moves never merged
+     * (Reflourished issue #36). A second move waits for the next frame and merges there. */
+    static bool drain;
+    static uint32_t drain_moved;
     jobj *b = c->args[0].l;
     void *addr = b ? tl_jni_get_field(b, "address", "J").l : NULL;
     int64_t cap = b ? tl_jni_get_field(b, "capacity", "J").j : 0;
@@ -783,13 +798,15 @@ static void J_process_events(tl_jcall *c)
     uint32_t count = 0;
     size_t used = 0;
     pthread_mutex_lock(&TQ.mu);
+    if (!drain) { drain = true; drain_moved = 0; }
     while (TQ.n > 0 && used + 48 <= limit - 16) {
         pvz_touch t = TQ.v[0];
+        bool complete = false;
         if (t.phase == 0 && g_cancel_board) {
             /* A cancelled key pick leaves its cursor listening for a frame or two.
              * A press that reaches it first makes the game promote a pending cursor
-             * that is no longer there, and it dies (Reflourished issue #48). The press
-             * waits until the game has let that cursor go. */
+             * that is no longer there, and it dies (Reflourished issue #48). The press waits
+             * until the game has let that cursor go. */
             if (guest_cancelled_cursor_listening() && g_cancel_held < 60) {
                 if (g_cancel_held++ == 0)
                     tl_log_line("pvz2: a press waits: the cancelled cursor is still listening");
@@ -801,9 +818,26 @@ static void J_process_events(tl_jcall *c)
             g_cancel_board = 0;
             g_cancel_held = 0;
         }
+        if (t.phase == 0) {
+            complete = atomic_load(&g_plant_on_press) && guest_key_cursor_pending();
+            if (complete && used + 96 > limit - 16) break;
+            /* Every real down consumes the key pick's eligibility, including
+             * a click on its card or another UI control that cancels it. */
+            g_key_cursor = g_key_cursor_board = 0;
+            if (complete) g_press_swallowed_id = t.id;
+        } else if (t.id == g_press_swallowed_id) {
+            if (t.phase == 3 || t.phase == 4) g_press_swallowed_id = 0;
+            memmove(&TQ.v[0], &TQ.v[1], (size_t)(--TQ.n) * sizeof(TQ.v[0]));
+            continue;
+        }
         if (t.phase == 0 && getenv("TL_PVZ2_CURSOR_CHECK")) {
             g_cursor_check_down = t;
             g_cursor_check_queued = true;
+        }
+        if (t.phase == 1 && t.id < 32) {
+            /* Everything behind a waiting move waits too, so the order holds. */
+            if (drain_moved & (1u << t.id)) break;
+            drain_moved |= 1u << t.id;
         }
         memmove(&TQ.v[0], &TQ.v[1], (size_t)(TQ.n - 1) * sizeof(TQ.v[0]));
         TQ.n--;
@@ -821,6 +855,15 @@ static void J_process_events(tl_jcall *c)
         w[9] = (uint32_t)t.phase;               /* +36 phase */
         w[10] = 0xdeadbeef; w[11] = 0xdeadbeef; /* +40, +44 sentinels */
         p += 48; used += 48; count++;
+        if (complete) {
+            /* Both halves use the same finger and point. The physical drag
+             * and release are discarded even if the setting changes meanwhile. */
+            memcpy(p, p - 48, 48);
+            ((uint32_t *)p)[9] = 3;
+            p += 48; used += 48; count++;
+            tl_log_line("pvz2: plant on press: completed touch %u at (%d,%d); swallowing its drag and release",
+                        t.id, t.x, t.y);
+        }
     }
     pthread_mutex_unlock(&TQ.mu);
     pthread_mutex_lock(&TXQ.mu);
@@ -858,6 +901,7 @@ static void J_process_events(tl_jcall *c)
     }
     pthread_mutex_unlock(&KQ.mu);
     *(uint32_t *)addr = count;
+    if (!count) drain = false;
     if (count || (++calls % 600) == 0)
         tl_log_line("pvz2: UI_ProcessEvents call %d -> %u event(s)", calls, count);
     c->ret = vz(count != 0);
@@ -1094,7 +1138,7 @@ static void J_http_start(tl_jcall *c)
         http_complete(token, NULL);
     } else {
         const char *path = getenv("TL_PVZ2_MAIN_TAR");
-        if (!path) { snprintf(local, sizeof local, "%s/No_Backup/%s", P.data, PVZ2_PROFILE_CDN_ARCHIVE); path = local; }
+        if (!path) { snprintf(local, sizeof local, "%s/No_Backup/1.5.0.main.tar", P.data); path = local; }
         tl_cdn_fetch(url, method, body, length, path, token, http_complete);
     }
     free(body);
@@ -2671,6 +2715,10 @@ bool tl_pvz2_start(const tl_ga_config *cfg)
     /* The host's own folders for those guest paths: on the Mac and iPad they
      * are the data folder itself; the Windows host gives the app's files (the
      * saves) a folder of their own, beside the player's settings. */
+    /* The data folder first: tl_path_resolve answers from it, and while it was unset (the
+     * iPad gets here before the Java side has told it) every folder below resolved under
+     * /tmp -- so Import/Export looked for the save in /tmp/sdcard and found nothing. */
+    tl_set_data_dir(P.data);
     { char d[900], obb[900], cache_guest[600];
       tl_path_resolve(P.obb_guest, obb, sizeof(obb));
       snprintf(P.obb_host, sizeof(P.obb_host), "%s", obb);
@@ -2681,7 +2729,6 @@ bool tl_pvz2_start(const tl_ga_config *cfg)
       snprintf(cache_guest, sizeof(cache_guest), "/sdcard/Android/obb/%s", PKG);
       tl_path_resolve(cache_guest, d, sizeof(d)); mkdirs(d); }
 
-    tl_set_data_dir(P.data);
     tl_log_line("pvz2: Info_SysGetProductVersion()I -> %d", PVZ2_ANDROID_VERSION_CODE);
     tl_log_line("pvz2: Info_SysGetProductVersionString() -> %s", PVZ2_ANDROID_VERSION_NAME);
     struct statfs startup_fs;
@@ -2792,7 +2839,7 @@ bool tl_pvz2_start(const tl_ga_config *cfg)
     {
         char cache[1100], err[300];
         snprintf(cache, sizeof(cache), "%s/translated", P.data);
-        tl_log_line("pvz2: translating the game's code for this computer (the first start takes minutes) into %s", cache);
+        tl_log_line("pvz2: the game's code for this computer, translated on the first start: %s", cache);
         if (!tl_x64_translate(cache, err, sizeof(err))) { tl_log_line("pvz2: the translation failed: %s", err); return false; }
     }
 #endif
@@ -2829,6 +2876,9 @@ bool tl_pvz2_start(const tl_ga_config *cfg)
             if (!tl_ld_init(mod)) tl_log_line("pvz2: %s constructors failed", PVZ2_PROFILE_MOD_LIBRARY);
 #if PVZ2_PROFILE_MOD_JNI_ONLOAD
             if (onload(mod) < 0) tl_log_line("pvz2: %s has no JNI_OnLoad", PVZ2_PROFILE_MOD_LIBRARY);
+#endif
+#if defined(__x86_64__)
+            clip_shortcut_install(mod);
 #endif
         }
     }
@@ -2947,6 +2997,95 @@ static void *guest_find_widget(const char *name);
 static bool guest_anchored_rect(void *widget, int *out);
 static double guest_surface_scale(void);
 static void *guest_code(uint64_t guest_vaddr);
+
+#if defined(__x86_64__)
+/* The game's "draw a polygon trimmed to a rectangle" (libPVZ2 0x1762604: renderer, rect {x, y, w, h} as ints, polygon:
+ * up to 100 corners of 32 bytes inline, then the corners' pointer at +0xc80 and their count at +0xc88). It copies the
+ * corners and trims them against the left, top, right and bottom edges in four passes, copying every corner it keeps,
+ * then draws what is left as a triangle fan (0x1762190: renderer, 6, count - 2, corners, renderer+0x2c, +0x30). On
+ * x86-64 that is translated code and a host memcpy per kept corner: on the News page, which trims every picture of
+ * its list each frame, it held the game at about 41 fps on a fast PC. Most polygons are wholly inside or wholly
+ * past one edge; for those the result is known without the passes, and the shortcut gives it:
+ *   - inside: every corner has x >= left, y >= top, x < right, y < bottom (the passes' own tests: >= for the left
+ *     and top edges, < for the right and bottom ones). Each pass then keeps every corner, in order, unchanged, so the
+ *     game would draw exactly these corners: the shortcut draws them.
+ *   - past an edge: every corner left of the left edge (the first pass keeps none), or more than a pixel above the
+ *     top, right of the right or below the bottom (a corner an earlier pass makes is a blend of two such corners,
+ *     so it stays past that edge too; the pixel covers the blend's rounding). Nothing is drawn.
+ * Fewer than 3 corners draw nothing either way. Anything else (and NaNs, huge coordinates, an inverted rect) goes to
+ * the game's own code. TL_PVZ2_NO_CLIP_SHORTCUT=1 leaves the game's function alone. */
+#define GUEST_CLIP_DRAW_POLYGON 0x1762604
+#define GUEST_DRAW_PRIMITIVES   0x1762190
+typedef void (*clip_draw_fn)(void *, void *, void *);
+typedef void (*draw_prims_fn)(void *, int, int, void *, int, int);
+static clip_draw_fn g_clip_game;
+static draw_prims_fn g_draw_prims;
+static uint64_t g_clip_trampoline;
+static unsigned long long g_clip_n[3];   /* inside, past an edge, the game's code */
+
+static void clip_draw_shortcut(void *self, void *rect, void *poly)
+{
+    int32_t r[4], n = 0;
+    const uint8_t *v = NULL;
+    memcpy(r, rect, sizeof r);
+    memcpy(&v, (const uint8_t *)poly + 0xc80, sizeof v);
+    memcpy(&n, (const uint8_t *)poly + 0xc88, sizeof n);
+    int kind = 2;
+    if (n < 3) kind = 1;
+    else if (v && n <= 4096 && r[2] >= 0 && r[3] >= 0) {
+        const float L = (float)r[0], T = (float)r[1];
+        const float R = (float)(int32_t)((uint32_t)r[0] + (uint32_t)r[2]), B = (float)(int32_t)((uint32_t)r[1] + (uint32_t)r[3]);
+        bool inside = true, left = true, above = true, right = true, below = true, sane = true;
+        for (int32_t i = 0; i < n; i++) {
+            float x, y;
+            memcpy(&x, v + (size_t)i * 32, 4);
+            memcpy(&y, v + (size_t)i * 32 + 4, 4);
+            if (!(x > -1e6f && x < 1e6f && y > -1e6f && y < 1e6f)) { sane = false; break; }
+            if (!(x >= L && y >= T && x < R && y < B)) inside = false;
+            if (!(x < L)) left = false;
+            if (!(y < T - 1.0f)) above = false;
+            if (!(x >= R + 1.0f)) right = false;
+            if (!(y >= B + 1.0f)) below = false;
+        }
+        if (sane && inside) kind = 0;
+        else if (sane && (left || above || right || below)) kind = 1;
+    }
+    g_clip_n[kind]++;
+    if (kind == 0) {
+        int32_t a = 0, b = 0;
+        memcpy(&a, (const uint8_t *)self + 0x2c, 4);
+        memcpy(&b, (const uint8_t *)self + 0x30, 4);
+        g_draw_prims(self, 6, n - 2, (void *)v, a, b);
+    } else if (kind == 2) {
+        g_clip_game(self, rect, poly);
+    }
+    /* A line every 10 s while it is used: the News page alone trims about 50,000 polygons a frame */
+    if (((g_clip_n[0] + g_clip_n[1] + g_clip_n[2]) & 0xfff) == 0) {
+        static double last;
+        double now = now_s();
+        if (now - last >= 10.0) {
+            last = now;
+            tl_log_line("pvz2: trimmed polygons so far: %llu inside, %llu past an edge, %llu by the game's code",
+                        g_clip_n[0], g_clip_n[1], g_clip_n[2]);
+        }
+    }
+}
+
+static void clip_shortcut_install(tl_lib *rfl)
+{
+    if (getenv("TL_PVZ2_NO_CLIP_SHORTCUT")) { tl_log_line("pvz2: the polygon trimming shortcut is off"); return; }
+    typedef void (*hook_fn)(void *, void *, void *);
+    hook_fn hook = (hook_fn)GUEST_FN(tl_ld_sym(rfl, "A64HookFunction"), "vlll");
+    void *site = guest_code(GUEST_CLIP_DRAW_POLYGON), *draw = guest_code(GUEST_DRAW_PRIMITIVES);
+    uint64_t mine = tl_x64_export("pvz2 polygon trimming shortcut", (void *)clip_draw_shortcut, "vlll");
+    if (!hook || !site || !draw || !mine) { tl_log_line("pvz2: the polygon trimming shortcut is not installed"); return; }
+    g_draw_prims = (draw_prims_fn)GUEST_FN(draw, "vliilii");
+    hook(site, (void *)(uintptr_t)mine, &g_clip_trampoline);
+    if (!g_clip_trampoline) { tl_log_line("pvz2: A64HookFunction gave no way back to the game's trimming"); return; }
+    g_clip_game = (clip_draw_fn)GUEST_FN((void *)(uintptr_t)g_clip_trampoline, "vlll");
+    tl_log_line("pvz2: the polygon trimming shortcut is in (game code at %#llx)", (unsigned long long)g_clip_trampoline);
+}
+#endif
 /* The seed tray and the shovel, in the surface's own space, and where they came
  * from. The host asks for a shortcut's position; this is what it answers with. */
 static int g_tray[4];              /* x, y, w, h -- the surface's space */
@@ -3128,6 +3267,11 @@ void tl_pvz2_set_seed_pick(int on)
 {
     atomic_store(&g_seed_pick_on, on);
     tl_log_line("pvz2: the native seed pick is %s", on ? "on (the game's own press)" : "off");
+}
+
+void tl_pvz2_set_plant_on_press(int on)
+{
+    atomic_store(&g_plant_on_press, on != 0);
 }
 
 void tl_pvz2_request_seed_pick(int slot)
@@ -3897,14 +4041,34 @@ static int guest_release_new_cursor(const char *what, uint64_t board,
      * card, ShovelCursor 0x24d8b60 for the shovel) -- and the comparison is
      * against the *runtime* address, because in this process the guest's
      * data lives in the converted library. */
-    uint64_t vtable = 0;
+    uint64_t vtable = 0, first_slot = 0;
     void *want_vtable = tl_aot_guest_data_ptr_any(want_vtable_vaddr);
-    if (!guest_read_bytes(cursor, &vtable, sizeof vtable) || !want_vtable ||
-        vtable != (uint64_t)(uintptr_t)want_vtable) {
-        tl_log_line("pvz2: %s: the new cursor is not the game's own cursor (vtable %p, want %p)",
-                    what, (void *)vtable, want_vtable);
+    if (!guest_read_bytes(cursor, &vtable, sizeof vtable) || !vtable) {
+        tl_log_line("pvz2: %s: the new cursor has no vtable", what);
         return -1;
     }
+    if (!want_vtable || vtable != (uint64_t)(uintptr_t)want_vtable) {
+        /* Another class of cursor: a packet's press can build one in a level the
+         * checks did not meet (Reflourished issue #33's log: a vtable outside libPVZ2's data, in
+         * Holiday Mashup). Leaving it where the press put it is the one wrong
+         * answer -- it stays in the active vector with an unbound token, and the
+         * next lawn click dies on the null pending cursor -- so it goes through the
+         * same release, which the plant's and the shovel's cursors both use. A
+         * vtable whose first slot cannot be read is not a cursor at all. */
+        if (!guest_read_bytes(vtable, &first_slot, sizeof first_slot) || !first_slot) {
+            tl_log_line("pvz2: %s: the new cursor is not a cursor (vtable %p, want %p)",
+                        what, (void *)vtable, want_vtable);
+            return -1;
+        }
+        tl_log_line("pvz2: %s: the new cursor is another class (vtable %p, want %p); released the same way",
+                    what, (void *)vtable, want_vtable);
+    }
+    /* +0x20 is the cursor's own "finished" mark (the game's removal, guest 0x760f6c, sets
+     * it first). An item that acts on its own press -- the Roman Piñata items that send
+     * troops at once (Reflourished issue #49) -- has already finished its cursor here. A tap on its
+     * packet still releases it the same way, so the key does too, but nothing is held. */
+    uint8_t finished = 0;
+    guest_read_bytes(cursor + 0x20, &finished, sizeof finished);
     void *release = guest_code(GUEST_CURSOR_RELEASE);
     bool call_ok = false;
     guest_call2(release, cursor, 0, &call_ok);
@@ -3931,6 +4095,12 @@ static int guest_release_new_cursor(const char *what, uint64_t board,
                     what, (void *)pending, (void *)cursor);
         return -1;
     }
+    if (finished) {
+        tl_log_line("pvz2: %s: the item acted on its own press; nothing is held", what);
+        return 0;
+    }
+    g_key_cursor_board = board;
+    g_key_cursor = cursor;
     tl_log_line("pvz2: %s: the cursor %p is pending, waiting for the player's click",
                 what, (void *)cursor);
     return 1;
@@ -3961,8 +4131,22 @@ static bool guest_cancelled_cursor_listening(void)
     return false;
 }
 
+static bool guest_key_cursor_pending(void)
+{
+    if (!g_key_cursor) return false;
+    bool ok = false;
+    uint64_t board = guest_call2(guest_code(GUEST_BOARD_GETTER), 0, 0, &ok);
+    uint64_t pending = 0;
+    if (ok && board == g_key_cursor_board &&
+        guest_read_bytes(board + 0x408, &pending, sizeof pending) && pending == g_key_cursor)
+        return true;
+    g_key_cursor = g_key_cursor_board = 0;
+    return false;
+}
+
 static void guest_seed_pick(int slot)
 {
+    g_key_cursor = g_key_cursor_board = 0;
     if (!guest_live_shortcut_board("the seed shortcut")) return;
     bool ok = false;
     uint64_t board = 0;
@@ -3974,11 +4158,25 @@ static void guest_seed_pick(int slot)
         tl_log_line("pvz2: the seed pick: the card has no vtable");
         return;
     }
-    void *normal_packet_vtable = tl_aot_guest_data_ptr_any(0x24b2940);
-    if (!normal_packet_vtable || packet_vtable != (uint64_t)(uintptr_t)normal_packet_vtable) {
-        tl_log_line("pvz2: the seed pick: slot %d is not a normal seed packet", slot);
+    /* The packet classes a seed key may press: SeedPacket itself, SeedPacket_Tool (a conveyor
+     * belt's tool packets, the Bowling Bulb's among them: Reflourished issue #46) and HarvestableBoostPacket.
+     * Each is a SeedPacket with its own pointer-down at +0x90, and each press makes a cursor the
+     * release below handles. SeedPacket_Powerup is left to the power-up keys. */
+    static const struct { uint64_t vtable; const char *name; } k_packets[] = {
+        { 0x24b2940, "SeedPacket" }, { 0x23af1f0, "SeedPacket_Tool" }, { 0x24bbfd0, "HarvestableBoostPacket" },
+    };
+    const char *packet_class = NULL;
+    for (size_t i = 0; i < sizeof k_packets / sizeof k_packets[0] && !packet_class; i++) {
+        void *vt = tl_aot_guest_data_ptr_any(k_packets[i].vtable);
+        if (vt && packet_vtable == (uint64_t)(uintptr_t)vt) packet_class = k_packets[i].name;
+    }
+    if (!packet_class) {
+        tl_log_line("pvz2: the seed pick: slot %d is not a seed packet a key can press (vtable %p)",
+                    slot, (void *)packet_vtable);
         return;
     }
+    if (strcmp(packet_class, "SeedPacket"))
+        tl_log_line("pvz2: the seed pick: slot %d is a %s", slot, packet_class);
     if (!guest_widget_shown(packet)) {
         tl_log_line("pvz2: the seed shortcut: ignored: the seed packet in slot %d is hidden", slot + 1);
         return;
@@ -4055,6 +4253,7 @@ static bool guest_pause_menu_rect(int *r)
  * else it is Back. */
 static void guest_escape(void)
 {
+    g_key_cursor = g_key_cursor_board = 0;
     int rect[4] __attribute__((aligned(16))) = { 0, 0, 0, 0 };
     double cx, cy;
     const char *what;
@@ -4086,6 +4285,7 @@ static void guest_escape(void)
 /* The shovel, on the guest's thread. */
 static void guest_native_shovel(void)
 {
+    g_key_cursor = g_key_cursor_board = 0;
     if (!guest_live_shortcut_board("the shovel shortcut")) return;
     int mode = atomic_load(&g_shovel_mode);
     void *widget = guest_find_widget("UIShovel");
@@ -6279,7 +6479,10 @@ static tl_pvz2_cursor_snapshot g_cursor_published;
 static atomic_uint_fast64_t g_cursor_target;
 static uint64_t g_cursor_board, g_cursor_pending, g_cursor_parent;
 static int g_cursor_kind;
-static char g_cursor_plant[24];
+static char g_cursor_plant[48];
+/* The held card aims rather than plants: its cursor plays the game's target reticle (the
+ * Roman Piñata items, Reflourished issue #49), and a click anywhere on the lawn uses it. */
+static bool g_cursor_aim;
 
 /* The native cursor initializes this service on its first validity query. */
 static uint64_t guest_cursor_placement_service(void)
@@ -6299,6 +6502,36 @@ static uint64_t guest_cursor_placement_service(void)
     return singleton;
 }
 
+/* A libc++ std::string in guest memory, short or long form, into out (false when it is not
+ * one that fits). Guarded: a stale object reads as nothing. */
+static bool guest_std_string(uint64_t at, char *out, size_t outn)
+{
+    unsigned char s[24] = { 0 };
+    volatile bool got = false;
+    guest_guard_enter();
+    if (sigsetjmp(g_guest_jmp, 1) == 0) got = guest_read_bytes_raw(at, s, sizeof s);
+    guest_guard_leave();
+    if (!got) return false;
+    if (!(s[0] & 1)) {
+        size_t n = s[0] >> 1;
+        if (!n || n >= outn || n > 22) return false;
+        memcpy(out, s + 1, n); out[n] = 0;
+        return true;
+    }
+    uint64_t size = 0, data = 0;
+    memcpy(&size, s + 8, sizeof size);
+    memcpy(&data, s + 16, sizeof data);
+    if (!size || size >= outn || !data) return false;
+    volatile bool got_data = false;
+    guest_guard_enter();
+    if (sigsetjmp(g_guest_jmp, 1) == 0) got_data = guest_read_bytes_raw(data, out, (size_t)size);
+    guest_guard_leave();
+    if (!got_data) return false;
+    out[size] = 0;
+    for (size_t i = 0; i < size; i++) if ((unsigned char)out[i] < 0x20 || (unsigned char)out[i] > 0x7e) return false;
+    return true;
+}
+
 static void guest_cursor_placement(tl_pvz2_cursor_snapshot *geometry, uint64_t board, uint64_t pending)
 {
     static uint64_t last_board, last_pending;
@@ -6313,6 +6546,13 @@ static void guest_cursor_placement(tl_pvz2_cursor_snapshot *geometry, uint64_t b
     int y = (int)(uint32_t)target - 1;
     int col = tl_cursor_grid_axis(geometry, 0, x), row = tl_cursor_grid_axis(geometry, 1, y);
     if (col < 0 || col >= geometry->columns || row < 0 || row >= geometry->rows) {
+        last_board = last_pending = 0; known = 0;
+        return;
+    }
+    if (g_cursor_aim) {
+        /* An aimed item takes any tile of the lawn: the game asks no plant question. */
+        geometry->placement_known = geometry->placement_allowed = 1;
+        geometry->placement_col = col; geometry->placement_row = row;
         last_board = last_pending = 0; known = 0;
         return;
     }
@@ -6408,11 +6648,13 @@ static void guest_cursor_update(void)
         g_cursor_board = g_cursor_pending = g_cursor_parent = 0;
         g_cursor_kind = TL_PVZ2_CURSOR_NONE;
         g_cursor_plant[0] = 0;
+        g_cursor_aim = false;
     }
     if (!atomic_load(&g_cursor_enabled)) {
         g_cursor_board = g_cursor_pending = g_cursor_parent = 0;
         g_cursor_kind = TL_PVZ2_CURSOR_NONE;
         g_cursor_plant[0] = 0;
+        g_cursor_aim = false;
         if (stats_enabled) {
             static double total, worst;
             static unsigned frames;
@@ -6429,42 +6671,63 @@ static void guest_cursor_update(void)
     double started = now_s();
     uint64_t pending = 0, vt = 0;
     uint64_t board = guest_cursor_live_probe(&pending, &vt);
+    /* A finished cursor (+0x20) is one whose item already acted -- the Roman items that send
+     * troops on their own press leave theirs pending after a tap (Reflourished issue #49): nothing to show. */
+    uint8_t finished = 0;
+    if (pending && guest_read_bytes(pending + 0x20, &finished, sizeof finished) && finished) pending = 0;
     if (board != g_cursor_board || pending != g_cursor_pending) {
         g_cursor_board = board;
         g_cursor_pending = pending;
         g_cursor_parent = 0;
         g_cursor_kind = TL_PVZ2_CURSOR_NONE;
+        g_cursor_aim = false;
         memset(g_cursor_plant, 0, sizeof g_cursor_plant);
         if (pending && vt == (uint64_t)(uintptr_t)tl_aot_guest_data_ptr_any(0x24d8b60)) {
             g_cursor_kind = TL_PVZ2_CURSOR_SHOVEL;
         } else if (pending && vt == (uint64_t)(uintptr_t)tl_aot_guest_data_ptr_any(0x241d3a0)) {
             g_cursor_kind = TL_PVZ2_CURSOR_PLANT_FOOD;
+        } else if (pending && vt == (uint64_t)(uintptr_t)tl_aot_guest_data_ptr_any(0x24896c0)) {
+            /* ToolPacketCursor: a conveyor belt's tool packet (the Bowling Bulb's, #46). A
+             * PacketCursor like PlantCursor, so the packet's reference is at +0x38, and the
+             * packet's name at +0x1a8 is the tool's ("tool_projectile_bowlingbulb3"), long
+             * enough for libc++'s long form. Its picture is IMAGE_UI_PACKETS_TOOLS_...: the
+             * name with "tools_" for "tool_". */
+            bool ok = false;
+            uint64_t registry = guest_call2(guest_code(GUEST_UI_REGISTRY), 0, 0, &ok);
+            uint64_t packet = ok && registry
+                ? guest_collectable_from_ref(registry, (uint64_t *)(uintptr_t)(pending + 0x38), &ok) : 0;
+            char name[48] = { 0 };
+            if (ok && packet && guest_std_string(packet + 0x1a8, name, sizeof name) &&
+                !strncmp(name, "tool_", 5) && strlen(name) + 1 < sizeof g_cursor_plant) {
+                snprintf(g_cursor_plant, sizeof g_cursor_plant, "tools_%s", name + 5);
+                g_cursor_kind = TL_PVZ2_CURSOR_TOOL;
+            }
         } else if (pending && vt == (uint64_t)(uintptr_t)tl_aot_guest_data_ptr_any(0x2491a60)) {
             bool ok = false;
             uint64_t registry = guest_call2(guest_code(GUEST_UI_REGISTRY), 0, 0, &ok);
             uint64_t packet = ok && registry
                 ? guest_collectable_from_ref(registry, (uint64_t *)(uintptr_t)(pending + 0x38), &ok) : 0;
-            unsigned char str[24] = { 0 };
-            volatile bool got_string = false;
-            if (ok && packet) {
-                guest_guard_enter();
-                if (sigsetjmp(g_guest_jmp, 1) == 0)
-                    got_string = guest_read_bytes_raw(packet + 0x1a8, str, sizeof str);
-                guest_guard_leave();
-            }
-            if (got_string &&
-                !(str[0] & 1) && (str[0] >> 1) > 0 && (str[0] >> 1) < sizeof g_cursor_plant) {
-                size_t n = str[0] >> 1;
-                memcpy(g_cursor_plant, str + 1, n);
+            /* The plant's name, in either of libc++'s forms: the Roman items of the 1.5.0 mod
+             * have long ones ("zoybeanpod_miniboss_attack_melee", Reflourished issue #49). */
+            if (ok && packet && guest_std_string(packet + 0x1a8, g_cursor_plant, sizeof g_cursor_plant)) {
                 g_cursor_kind = TL_PVZ2_CURSOR_PLANT;
+                /* The cursor's animation (+0x28) and what it plays (+0x38): a plant plays its
+                 * own "idle"; an aimed item plays the reticle the game draws while it aims. */
+                uint64_t rig = 0;
+                char playing[32] = { 0 };
+                g_cursor_aim = guest_read_bytes(pending + 0x28, &rig, sizeof rig) && rig &&
+                               guest_std_string(rig + 0x38, playing, sizeof playing) &&
+                               !strcmp(playing, "banana_lock_recticle");
                 uint64_t image = registry ? guest_collectable_from_ref(registry, (uint64_t *)(uintptr_t)(pending + 0x40), &ok) : 0;
                 g_cursor_parent = ok && image ? guest_collectable_from_ref(registry, (uint64_t *)(uintptr_t)(image + 0x68), &ok) : 0;
+            } else {
+                memset(g_cursor_plant, 0, sizeof g_cursor_plant);
             }
         }
     }
     tl_pvz2_cursor_snapshot geometry = {0};
     if (board && pending && (g_cursor_kind == TL_PVZ2_CURSOR_PLANT || g_cursor_kind == TL_PVZ2_CURSOR_SHOVEL ||
-                             g_cursor_kind == TL_PVZ2_CURSOR_PLANT_FOOD)) {
+                             g_cursor_kind == TL_PVZ2_CURSOR_PLANT_FOOD || g_cursor_kind == TL_PVZ2_CURSOR_TOOL)) {
         uint64_t app = atomic_load(&g_app_object);
         /* The mach_vm search that fills g_app_object runs on the Mac; Windows
          * and iPad have none, and a Mac search may still be going. Their
@@ -6513,8 +6776,9 @@ static void guest_cursor_update(void)
         static uint64_t last_pending;
         if (pending != last_pending) {
             last_pending = pending;
-            if (pending) tl_log_line("pvz2: cursor probe: plant %s kind %d row_offset %.2f valid %d",
-                                     g_cursor_plant, g_cursor_kind, geometry.row_offset, geometry.grid_valid);
+            if (pending) tl_log_line("pvz2: cursor probe: plant %s kind %d%s row_offset %.2f valid %d",
+                                     g_cursor_plant, g_cursor_kind, g_cursor_aim ? " (aims)" : "",
+                                     geometry.row_offset, geometry.grid_valid);
         }
     }
     pthread_mutex_lock(&g_cursor_lock);
@@ -7095,6 +7359,9 @@ static void *gl_main(void *arg)
         /* The memory warning, on the game's own thread. */
         if (atomic_exchange(&g_low_memory_pending, 0)) guest_low_memory_warning();
         /* The host's own touches: any that are left down are released. */
+        /* Forget a retired cursor before its address can be reused by a later
+         * selection. The board remains the authority after game-side cancels. */
+        if (g_key_cursor) guest_key_cursor_pending();
         if ((tl_pvz2_frames() % 30) == 0) tl_pvz2_release_stuck_touches();
         /* The orientation change, on the game's own thread. */
         if (atomic_exchange(&g_orientation_pending, 0))

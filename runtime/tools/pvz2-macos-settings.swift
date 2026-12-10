@@ -18,9 +18,9 @@ import SwiftUI
 private enum Key {
     static let resizeMode = "resizeMode"
     static let fixedAspect = "fixedAspect"
-    static let slots = (1...8).map { "seedSlot\($0)" }
+    static let slots = (1...10).map { "seedSlot\($0)" }
     static let shovel = "shovelKey"
-    static let defaultSlots = ["1", "2", "3", "4", "Q", "W", "E", "R"]
+    static let defaultSlots = ["1", "2", "3", "4", "Q", "W", "E", "R", "5", "T"]
     static let defaultShovel = "S"
     static let collect = "collectSunKey"
     static let defaultCollect = "Space"
@@ -36,8 +36,11 @@ private enum Key {
     static let closeAction = "closeAction"
     static let confirmQuit = "confirmQuit"
     static let renderSharp = "renderSharp"
+    /// Discord Rich Presence, on by default: a missing preference is on.
+    static let discordPresence = "discordPresence"
     /// The in-level key badges, on by default.
     static let showLevelKeys = "showLevelKeys"
+    static let plantOnPress = "plantOnPress"
     static let showCursorPlant = "showCursorPlant"
     static let cursorCrossBrightness = "cursorCrossBrightness"
     /// Sparkle's own key; the host hands a change to the updater
@@ -281,6 +284,7 @@ private struct GeneralPane: View {
     @AppStorage(Key.closeAction) private var closeAction = "quit"
     @AppStorage(Key.confirmQuit) private var confirmQuit = true
     @AppStorage(Key.renderSharp) private var renderSharp = false
+    @AppStorage(Key.discordPresence) private var discordPresence = true
 
     /// "Letterbox" is the old name of the fixed mode.
     private var mode: Binding<String> {
@@ -364,6 +368,22 @@ private struct GeneralPane: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            if pvz2ProfileHasDiscord {
+            Section {
+                ResettableRow(title: "Show my activity on Discord", isDefault: discordPresence,
+                              reset: { discordPresence = true }) {
+                    Toggle("", isOn: $discordPresence)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
+            } header: {
+                Text("Discord")
+            } footer: {
+                Text("While the game runs, Discord shows it as your activity with the time since it started and a link to the game's site. Turning this off clears the activity at once; it is on by default. The Mac and Windows apps only: iPhone and iPad send nothing.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            }
         }
     }
 }
@@ -372,6 +392,7 @@ private struct GeneralPane: View {
 
 private struct KeyboardPane: View {
     @AppStorage(Key.showLevelKeys) private var showLevelKeys = true
+    @AppStorage(Key.plantOnPress) private var plantOnPress = false
     @AppStorage(Key.showCursorPlant) private var showCursorPlant = true
     @AppStorage(Key.cursorCrossBrightness) private var cursorCrossBrightness = 0.45
 
@@ -410,6 +431,15 @@ private struct KeyboardPane: View {
                     }
                 }
                 KeyRow(label: "Fast-forward", key: Key.fastForward, fallback: Key.defaultFastForward)
+                ResettableRow(title: "Plant on", isDefault: !plantOnPress,
+                              reset: { plantOnPress = false }) {
+                    Picker("Plant on", selection: $plantOnPress) {
+                        Text("Release").tag(false)
+                        Text("Press").tag(true)
+                    }
+                    .labelsHidden()
+                    .frame(width: 140)
+                }
                 KeyRow(label: "Plant food", key: Key.plantFood, fallback: Key.defaultPlantFood)
             } header: {
                 Text("Playing")
@@ -451,7 +481,7 @@ private struct KeyboardPane: View {
             } header: {
                 Text("Seed packets")
             } footer: {
-                Text("A key takes that seed packet in hand; click the lawn to plant it. The same key again puts it back.")
+                Text("A key takes that seed packet in hand; click the lawn to plant it. The same key again puts it back. Plant on chooses Release (the default) or Press for the click after a key pick, including the shovel. Dragging from a seed packet is unchanged.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

@@ -11,7 +11,7 @@
 set -euo pipefail
 EXE="${1:?usage: collect-dlls.sh <exe> <folder>}"; OUT="${2:?usage: collect-dlls.sh <exe> <folder>}"
 BIN="${CLANG64_BIN:-/clang64/bin}"
-EXPECTED="libc++.dll libffi-8.dll libiconv-2.dll libllvm-23.dll libwinpthread-1.dll libxml2-16.dll libzstd.dll zlib1.dll"
+EXPECTED="libwinpthread-1.dll"
 
 imports() { llvm-objdump -p "$1" | sed -n 's/^ *DLL Name: *//p' | tr -d '\r'; }
 mkdir -p "$OUT"

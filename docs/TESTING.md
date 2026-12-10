@@ -104,7 +104,7 @@ What to check:
   `activequests` folders (the game may rewrite its quest save on exit, so compare right after
   the import or use the log's file count).
 - **Import Level**: import a known level JSON; it lands byte-identical at
-  `No_Backup/CDN.1.4.2/levels/egypt1.json`. Import a profile save or malformed JSON and
+  `No_Backup/CDN.1.5.0/levels/egypt1.json`. Import a profile save or malformed JSON and
   confirm it is rejected, the prior level is unchanged, and an alert appears. Restart with
   an invalid override and check that it is preserved under an `.invalid.N` name.
   The level check does not validate every guest reference or guarantee a custom level loads.
@@ -123,7 +123,7 @@ Use a full test build and a copied save. An online launch should log
 `TL_PVZ2_CDN=offline`, expect `CDN fallback (forced offline) -> local copy, Date ...`
 and no network request. Check both the world-map badges and the Promoted shop offers;
 plant ownership, profile unlocks and previous purchases still govern availability.
-Compare the cache's gzip hash with the guest's `CDN.1.4.2/` files after extraction.
+Compare the cache's gzip hash with the guest's `CDN.1.5.0/` files after extraction.
 
 With the lid closed, allow extra time for frames and taps. Use `TL_PVZ2_FRAMES` if window
 capture is unavailable, and inspect `latest.bmp` yourself; low fps alone is not a failure.
@@ -364,6 +364,16 @@ helpers are not command objects. `LET'S ROCK!` is handled by `devcmd:rock` above
 
 ## Reading the result
 
+For Plant on, launch a Mac test with `-plantOnPress YES` (the default is `NO`), or choose
+Press in Windows Settings -> Gameplay. Pick an affordable, ready seed with its key, hold the
+mouse down on an empty lawn tile, and capture a frame before releasing. The plant should
+already be there and the log should say `plant on press: completed touch`. Move while held,
+then release: no second action should occur. Repeat with Release: planting waits for the up.
+In both modes drag directly from a seed packet to the lawn and check that it still waits for
+release. Also check another key replacing the pick, the same key cancelling it, a card click,
+Escape, an unavailable card, and the keyboard shovel. Only a keyboard-created cursor still
+matching the board's pending cursor qualifies; plant food and power-ups are unchanged.
+
 For the pointer cross, use a test bundle ID and copied save, enable `-showCursorPlant YES` and
 `TL_PVZ2_CURSOR_CHECK=1`, then select a plant and click on either side of tile boundaries. The
 `cursor check` line compares the surface point's predicted column and row with the game's active
@@ -453,7 +463,7 @@ without a software keyboard; it does not change Simulator's global keyboard sett
 There is no scripted input on a device; test by hand and read `Documents/pvz2.log` (Files app, or
 `xcrun devicectl device copy from --domain-type appDataContainer ...` for a copy you signed).
 Worth checking after a change that touches iOS: the first launch (OBB download, Welcome screen), a
-level with touch, the hardware keyboard (1-4, Q W E R, S, Space, Tab, Esc), going to the Home Screen and back
+level with touch, the hardware keyboard (1-4, Q W E R, 5, T, S, Space, Tab, Esc), going to the Home Screen and back
 (the game shows its pause menu), and the frame rate in the game's own performance overlay
 (Settings in the game).
 

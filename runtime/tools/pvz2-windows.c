@@ -8,7 +8,7 @@
  *
  * Where things are (each overridable for tests):
  *   the APK          Game/pvz2.apk next to the program        (TL_PVZ2_APK)
- *   the CDN archive  Game/1.4.2.main.tar next to the program  (TL_PVZ2_MAIN_TAR)
+ *   the CDN archive  Game/1.5.0.main.tar next to the program  (TL_PVZ2_MAIN_TAR)
  *   ANGLE            libEGL.dll and libGLESv2.dll next to it  (TL_ANGLE_EGL, TL_ANGLE_GLES)
  *   the data folder  %LOCALAPPDATA%/<the profile's data folder>          (TL_DATA): the OBB,
  *                    the CDN archive, the x64 cache and pvz2.log
@@ -46,6 +46,7 @@
 #include "husk-tl-pvz2.h"
 #include "husk-tl-xmem.h"
 #include "pvz2-cursor-images.h"
+#include "pvz2-discord.h"
 #include "pvz2-keys.h"
 #include "pvz2-windows-settings.h"
 #include "pvz2-windows-darkmode.h"
@@ -89,6 +90,8 @@ int tl_win_obb_ensure(const char *data_dir, const char *exe_dir);
 #define PVZ2_WINDOW_CLASS L"" PVZ2_PROFILE_WIN_STEM
 /* A second start asks the running game to do one of these. */
 #define PVZ2_WM_START_ACTION (WM_APP + 19)
+#define PVZ2_WM_PICK_FILE (WM_APP + 20)
+#define PVZ2_WM_LEVEL_REJECTED (WM_APP + 21)
 #define PVZ2_REQUEST_MAGIC 0x50565A32u
 
 static int g_sw = DESIGN_W, g_sh = DESIGN_H;
@@ -160,6 +163,12 @@ static WINDOWPLACEMENT g_windowed_placement;
 static int g_start_fullscreen;
 
 static HWND g_progress;
+#if defined(__x86_64__)
+/* An update: the cache is there but no longer matches the game's code, so the game translates again (Reflourished issue #47). */
+static int g_progress_update;
+static ULONGLONG g_reprepare_since;
+static void reprepare_tick(HWND h);
+#endif
 static HWND g_progress_bar, g_progress_status;
 static HFONT g_progress_font, g_progress_title_font;
 static UINT g_progress_dpi;
@@ -537,6 +546,79 @@ static void toggle_fullscreen(int on)
 
 /* ------------------------------------------------------------- the windows */
 
+typedef struct {
+    int kind;
+    wchar_t suggested[256];
+} picker_request;
+
+/* The worker owns the game's request until an answer arrives. Copy its name
+ * before posting, and never wait for the window thread from that worker. */
+static void file_picker_open(int kind, const char *internal, const char *suggested, const char *prepared)
+{
+    (void)internal; (void)prepared;
+    picker_request *r = calloc(1, sizeof(*r));
+    if (!r) { tl_pvz2_file_picker_answer(NULL); return; }
+    r->kind = kind;
+    if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, suggested ? suggested : "", -1,
+                             r->suggested, 256) ||
+        !PostMessageW(g_hwnd, PVZ2_WM_PICK_FILE, 0, (LPARAM)r)) {
+        free(r);
+        tl_pvz2_file_picker_answer(NULL);
+    }
+}
+
+static void level_rejected(void)
+{
+    PostMessageW(g_hwnd, PVZ2_WM_LEVEL_REJECTED, 0, 0);
+}
+
+static void file_picker_show(picker_request *r)
+{
+    int importing = r->kind == TL_PVZ2_PICK_IMPORT_FILE || r->kind == TL_PVZ2_PICK_IMPORT_TO_DIR ||
+                    r->kind == TL_PVZ2_PICK_IMPORT_ZIP;
+    IFileDialog *dialog = NULL;
+    /* Leaving borderless full screen keeps the owned dialog reachable on every
+     * display. Show pumps the UI messages, not the independent render thread. */
+    toggle_fullscreen(0);
+    HRESULT hr = CoCreateInstance(importing ? &CLSID_FileOpenDialog : &CLSID_FileSaveDialog,
+                                   NULL, CLSCTX_INPROC_SERVER, &IID_IFileDialog, (void **)&dialog);
+    if (SUCCEEDED(hr)) {
+        FILEOPENDIALOGOPTIONS options = 0;
+        hr = dialog->lpVtbl->GetOptions(dialog, &options);
+        if (SUCCEEDED(hr)) hr = dialog->lpVtbl->SetOptions(dialog, options | FOS_FORCEFILESYSTEM |
+            FOS_NOCHANGEDIR | FOS_PATHMUSTEXIST | (importing ? FOS_FILEMUSTEXIST : FOS_OVERWRITEPROMPT));
+        if (SUCCEEDED(hr)) hr = dialog->lpVtbl->SetTitle(dialog,
+            importing ? L"Import into PvZ2 Reflourished" : L"Export from PvZ2 Reflourished");
+        if (SUCCEEDED(hr) && !importing) hr = dialog->lpVtbl->SetFileName(dialog, r->suggested);
+        if (SUCCEEDED(hr) && r->kind == TL_PVZ2_PICK_IMPORT_ZIP) {
+            COMDLG_FILTERSPEC filter = { L"Quests zip (*.zip)", L"*.zip" };
+            hr = dialog->lpVtbl->SetFileTypes(dialog, 1, &filter);
+        }
+        tl_log_line("windows: file picker: showing the %s dialog over the game", importing ? "open" : "save");
+        if (SUCCEEDED(hr)) hr = dialog->lpVtbl->Show(dialog, g_hwnd);
+    }
+    char path[1400] = "";
+    if (SUCCEEDED(hr)) {
+        IShellItem *item = NULL;
+        hr = dialog->lpVtbl->GetResult(dialog, &item);
+        if (SUCCEEDED(hr)) {
+            PWSTR wide = NULL;
+            hr = item->lpVtbl->GetDisplayName(item, SIGDN_FILESYSPATH, &wide);
+            if (SUCCEEDED(hr)) {
+                if (!WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, wide, -1, path, sizeof(path), NULL, NULL))
+                    hr = HRESULT_FROM_WIN32(GetLastError());
+                CoTaskMemFree(wide);
+            }
+            item->lpVtbl->Release(item);
+        }
+    }
+    if (dialog) dialog->lpVtbl->Release(dialog);
+    if (SUCCEEDED(hr)) slashes(path);
+    tl_log_line("windows: file picker: %s (%08lx)", SUCCEEDED(hr) ? path : "cancelled or failed", (unsigned long)hr);
+    tl_pvz2_file_picker_answer(SUCCEEDED(hr) ? path : NULL);
+    free(r);
+}
+
 static void settings_applied(void *user, const pvz2_settings *s)
 {
     (void)user;
@@ -547,6 +629,8 @@ static void settings_applied(void *user, const pvz2_settings *s)
     g_start_fullscreen = s->start_fullscreen;
     g_settings = *s;
     g_show_keys = s->show_level_keys;
+    tl_pvz2_set_plant_on_press(s->plant_on_press);
+    tl_discord_set_enabled(s->discord_presence);
     g_show_cursor_plant = s->show_cursor_plant;
     g_cross_brightness = s->cursor_cross_brightness;
     pvz2_updates_set_automatic(s->automatic_updates);
@@ -653,6 +737,39 @@ static void parse_start_args(int *action, char *data, size_t n)
     }
     LocalFree(argv);
 }
+
+#if PVZ2_PROFILE_DISCORD
+/* A test can point Rich Presence at its own Discord application without
+ * changing the constant in pvz2-discord.h: a launch argument, or the same
+ * environment variable the Mac host reads. */
+static const char *discord_app_id_override(char *buf, size_t n)
+{
+    const char *env = getenv("TL_DISCORD_APP_ID");
+    if (env && *env) { snprintf(buf, n, "%s", env); return buf; }
+    int argc = 0;
+    LPWSTR *argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+    if (!argv) return "";
+    const wchar_t *prefix = L"--discord-app-id=";
+    size_t plen = wcslen(prefix);
+    for (int i = 1; i < argc; i++) {
+        if (!wcsncmp(argv[i], prefix, plen)) {
+            WideCharToMultiByte(CP_ACP, 0, argv[i] + plen, -1, buf, (int)n, NULL, NULL);
+            LocalFree(argv);
+            return buf;
+        }
+    }
+    LocalFree(argv);
+    return "";
+}
+
+static unsigned long long unix_ms_now(void)
+{
+    FILETIME ft;
+    GetSystemTimeAsFileTime(&ft);
+    unsigned long long ticks = ((unsigned long long)ft.dwHighDateTime << 32) | ft.dwLowDateTime;
+    return ticks / 10000 - 11644473600000ULL;
+}
+#endif
 
 /* FNV-1a of the lowercased absolute data folder. The mutex is Local, so two
  * Windows sessions do not block each other; the path is the whole key, so
@@ -1067,6 +1184,7 @@ static void view_layout(void)
 #define BADGE_TIMER 103
 #define STATS_TIMER 105
 #define START_TIMER 106
+#define REPREPARE_TIMER 107
 
 static HWND g_badge_win;
 static int g_badge_visible;
@@ -1823,8 +1941,8 @@ static const pvz2_cursor_image *pointer_find(const char *key)
 
 static int pointer_key_for(const tl_pvz2_cursor_snapshot *s, char *key, size_t n)
 {
-    if (s->kind == TL_PVZ2_CURSOR_PLANT) {
-        char up[32];
+    if (s->kind == TL_PVZ2_CURSOR_PLANT || s->kind == TL_PVZ2_CURSOR_TOOL) {
+        char up[48];
         int i = 0;
         for (; s->plant[i] && i < (int)sizeof(up) - 1; i++)
             up[i] = (char)toupper((unsigned char)s->plant[i]);
@@ -2485,12 +2603,18 @@ static void pointer_tick(void)
     if (!(side > 0)) side = 1;
     int long_side = g_plant_image->width > g_plant_image->height
                         ? g_plant_image->width : g_plant_image->height;
-    double scale = side / (double)long_side;
+    /* A tool's picture is wider than a plant's (239x156 for a Bowling Bulb, its streaks
+     * included, against about 150 for a plant), so it is drawn at a plant picture's scale,
+     * not fitted whole into the plant's square; a projectile's bulb sits right of centre,
+     * and that is where the pointer goes. */
+    int tool = s.kind == TL_PVZ2_CURSOR_TOOL;
+    double scale = side / (double)(tool ? PVZ2_PACKET_ART_SIDE : long_side);
     int dw = (int)((double)g_plant_image->width * scale + 0.5);
     int dh = (int)((double)g_plant_image->height * scale + 0.5);
     if (dw < 1) dw = 1;
     if (dh < 1) dh = 1;
-    int dx = (int)(sx - dw / 2.0);
+    double shift = tool && !strncmp(s.plant, "tools_projectile", 16) ? PVZ2_PROJECTILE_ART_SHIFT * dw : 0;
+    int dx = (int)(sx - dw / 2.0 - shift);
     int dy = (int)(sy - dh / 2.0);
 
     int view_band[8];
@@ -3229,6 +3353,12 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
             stats_tick();
             return 0;
         }
+#if defined(__x86_64__)
+        if (wp == REPREPARE_TIMER) {
+            reprepare_tick(h);
+            return 0;
+        }
+#endif
         if (wp == START_TIMER) {
             if (!g_starting) {
                 KillTimer(h, START_TIMER);
@@ -3245,6 +3375,14 @@ static LRESULT CALLBACK wndproc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
         break;
     case WM_APP_POINTER_ART:
         pointer_art_done((pointer_art_result *)lp);
+        return 0;
+    case PVZ2_WM_PICK_FILE:
+        file_picker_show((picker_request *)lp);
+        return 0;
+    case PVZ2_WM_LEVEL_REJECTED:
+        toggle_fullscreen(0);
+        MessageBoxW(h, L"Choose a valid JSON level file. The existing level was not changed.",
+                    L"Level Not Imported", MB_OK | MB_ICONWARNING);
         return 0;
     case WM_APP_POINTER_TICK:
         {
@@ -3594,9 +3732,13 @@ static LRESULT CALLBACK progress_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
                                      margin, MulDiv(16, dpi, 96), width, MulDiv(28, dpi, 96), h, NULL,
                                      GetModuleHandleW(NULL), NULL);
         HWND body = CreateWindowExW(0, L"STATIC",
-                                    L"Plants vs. Zombies 2 was made for phones, which use a different kind of "
-                                    L"processor than your PC. This one-time step translates the game so your PC can "
-                                    L"run it. It takes a few minutes and won't happen again.",
+                                    g_progress_update
+                                    ? L"The game was updated, so the step that translates it for your PC runs again "
+                                      L"for the parts that changed. It takes a moment, and the game starts by itself "
+                                      L"when it is done."
+                                    : L"Plants vs. Zombies 2 was made for phones, which use a different kind of "
+                                      L"processor than your PC. This one-time step translates the game so your PC can "
+                                      L"run it. It takes a moment and won't happen again.",
                                     WS_CHILD | WS_VISIBLE | SS_LEFT | SS_NOPREFIX,
                                     margin, MulDiv(48, dpi, 96), width, MulDiv(86, dpi, 96), h, NULL,
                                     GetModuleHandleW(NULL), NULL);
@@ -3643,6 +3785,38 @@ static LRESULT CALLBACK progress_proc(HWND h, UINT msg, WPARAM wp, LPARAM lp)
     default: break;
     }
     return DefWindowProcW(h, msg, wp, lp);
+}
+
+static void show_progress_window(HINSTANCE inst);
+
+/* The cache was there, so no window came up; but an update changes the game's code (a new mod library, a new
+ * runtime), and the translator then translates the changed parts again behind a black window for minutes (issue
+ * #47). The progress says so: work that is still unfinished a second after it began is a real translation, not a
+ * warm cache being read, and the preparing window comes up for it. */
+static void reprepare_tick(HWND h)
+{
+    if (tl_pvz2_frames() > 0 || atomic_load(&g_driver_done) || g_progress) {
+        KillTimer(h, REPREPARE_TIMER);
+        return;
+    }
+    unsigned long long wd = 0, wt = 0, fd = 0, ft = 0;
+    int running = 0;
+    tl_x64_progress(&wd, &wt, &fd, &ft, &running);
+    ULONGLONG now = GetTickCount64();
+    if (!running || !wt || wd >= wt) {
+        g_reprepare_since = 0;
+        return;
+    }
+    if (!g_reprepare_since) {
+        g_reprepare_since = now;
+        tl_log_line("windows: the x64 cache is there, but the game is translating (%llu of %llu functions)", fd, ft);
+        return;
+    }
+    if (now - g_reprepare_since < 1000) return;
+    KillTimer(h, REPREPARE_TIMER);
+    g_progress_update = 1;
+    tl_log_line("windows: the game changed since the cache was made (an update); the preparing window is up");
+    show_progress_window(GetModuleHandleW(NULL));
 }
 
 static void show_progress_window(HINSTANCE inst)
@@ -3721,7 +3895,7 @@ static void show_progress_window(HINSTANCE inst)
     ShowWindow(hwnd, SW_SHOWNORMAL);
     tl_win_darkmode_redraw(hwnd);
     g_progress = hwnd;
-    tl_log_line("windows: the first start translates the game; the preparing window is up");
+    if (!g_progress_update) tl_log_line("windows: the first start translates the game; the preparing window is up");
 }
 #endif
 
@@ -3990,6 +4164,16 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
     g_show_keys = g_settings.show_level_keys;
     g_show_cursor_plant = g_settings.show_cursor_plant;
     g_cross_brightness = g_settings.cursor_cross_brightness;
+    /* The presence worker owns its socket and its own thread: the game's
+     * thread never sees a connect, a read or a write. A profile without its
+     * own Discord application (AltVerZ for now) starts nothing. */
+#if PVZ2_PROFILE_DISCORD
+    {
+        char id[32];
+        tl_discord_start(unix_ms_now(), discord_app_id_override(id, sizeof(id)),
+                         g_settings.discord_presence, tl_log_line);
+    }
+#endif
 
     snprintf(g_apk, sizeof(g_apk), "%s", env_or("TL_PVZ2_APK", "")); 
     if (!g_apk[0]) { char p[MAX_PATH + 32]; join(p, sizeof(p), g_exe_dir, "Game/pvz2.apk"); snprintf(g_apk, sizeof(g_apk), "%s", p); }
@@ -4029,6 +4213,8 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
     if (!g_hwnd) { tl_log_line("windows: CreateWindow failed (%lu)", GetLastError()); return 1; }
     pvz2_window_app_id(g_hwnd);
     tl_win_darkmode_title(g_hwnd);
+    static const tl_pvz2_file_picker_hooks picker_hooks = { .open = file_picker_open, .level_rejected = level_rejected };
+    tl_pvz2_set_file_picker_hooks(&picker_hooks);
     /* The updater, in the installed build only, after the settings say whether
      * it checks by itself. */
     pvz2_updates_init(g_hwnd, g_settings.automatic_updates);
@@ -4084,6 +4270,7 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
     /* The shortcuts are the Mac's: the game's own card press for a seed packet
      * and its own shovel, so neither needs coordinates at any surface size. */
     tl_pvz2_set_seed_pick(1);
+    tl_pvz2_set_plant_on_press(g_settings.plant_on_press);
     tl_pvz2_set_native_shovel(2);
 #if defined(__x86_64__)
     const char *preview = getenv("TL_PVZ2_PREVIEW_PREPARE");
@@ -4096,7 +4283,10 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
         show_progress_window(inst);
     } else {
     if (translation_needed()) show_progress_window(inst);
-    else tl_log_line("windows: the x64 translation cache is there; no preparing window");
+    else {
+        tl_log_line("windows: the x64 translation cache is there; the preparing window comes up if it no longer matches");
+        SetTimer(g_hwnd, REPREPARE_TIMER, 250, NULL);
+    }
     }
 #endif
     /* The game starts at the surface chosen above; a window resize cannot
@@ -4126,6 +4316,9 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show)
         DispatchMessageW(&m);
     }
     tl_log_line("windows: the window is closed");
+#if PVZ2_PROFILE_DISCORD
+    tl_discord_stop();
+#endif
     g_pointer_timer_wanted = 0;
     pointer_timer_stop();
     pvz2_updates_shutdown();

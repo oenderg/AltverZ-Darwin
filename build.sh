@@ -43,6 +43,7 @@ while [ $# -gt 0 ]; do
         --ios) WANT_IOS=1; shift ;;
         --ios-sim) WANT_IOS_SIM=1; shift ;;
         --mac) WANT_MAC=1; shift ;;
+        --mod-lib) MOD_LIB="$2"; shift 2 ;;
         --slim) SLIM=1; shift ;;
         --quick) QUICK=1; shift ;;
         --reuse-converted) REUSE_CONVERTED=1; shift ;;
@@ -79,6 +80,9 @@ fetch() {   # fetch <file|url> <dest>: a local file is used as it is
 }
 step "the game files"
 APK="$(fetch "$APK" "$WORK/game.apk")"
+# The mod's library is the one this version pins, not the APK's own (scripts/mod-lib.py).
+python3 "$ROOT/scripts/mod-lib.py" "$APK" "$WORK/game-mod.apk" ${MOD_LIB:+--lib "$MOD_LIB"}
+APK="$WORK/game-mod.apk"
 # The OBB: needed for full apps, not for slim ones (they download it themselves).
 NEED_OBB=1
 [ "$SLIM" = 1 ] && NEED_OBB=0

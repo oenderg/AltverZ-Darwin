@@ -22,9 +22,13 @@ on:
         options: [Slim and full, Slim, Full]
         default: Slim and full
       publish:
-        description: "Publish the release, the AltStore source and the update feeds (off: build only)"
+        description: "Publish the release, the AltStore source and the update feeds (off: build only). From main only"
         type: boolean
-        default: true
+        default: false
+      replace_release:
+        description: "With publish: replace the files of a release that is out already (a rebuild). Off: a published tag stops the run"
+        type: boolean
+        default: false
       release_tag:
         description: "Release tag (leave empty: v<VERSION>)"
         required: false
@@ -33,6 +37,10 @@ on:
         description: "Skip the Windows smoke test, so publishing does not wait for it (only after checking a failure yourself)"
         type: boolean
         default: false
+      from_run:
+        description: "With publish: publish the files an earlier test run built (its run number) instead of building them again. Its commit must be this one or an older one with only text changed since (scripts/check-promote.sh)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -46,12 +54,30 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0   # from_run: the tested run's commit and what changed since
       - run: scripts/check-repo.sh
+      - name: The tested run whose files this run publishes
+        if: github.event.inputs.from_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FROM_RUN: ${{ github.event.inputs.from_run }}
+          PUBLISH: ${{ github.event.inputs.publish }}
+        run: scripts/check-promote.sh "$FROM_RUN" "$PUBLISH"
+      # A publishing run that would publish the wrong thing stops here, before an hour of building.
+      - name: What this run would publish
+        if: github.event.inputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.inputs.release_tag }}
+          REPLACE_RELEASE: ${{ github.event.inputs.replace_release }}
+        run: scripts/check-publish.sh "$RELEASE_TAG" "$REPLACE_RELEASE"
 
   build:
     name: iPhone, iPad and Mac
     needs: check
-    if: github.event.inputs.platforms != 'Windows'
+    # A run with from_run builds nothing: it publishes the files of the run it names.
+    if: github.event.inputs.from_run == '' && github.event.inputs.platforms != 'Windows'
     # The Xcode 27 image, so the release is built with the same SDK as a local build
     # (Xcode 27). An app built with an older SDK is treated differently by iPadOS 27:
     # the 26.5 SDK builds were held to full-screen sizes on the iPad while the local
@@ -190,7 +216,7 @@ jobs:
         with:
           path: release/${{ steps.metadata.outputs.prefix }}-iOS.ipa
           archive: false
-          retention-days: ${{ github.event.inputs.publish == 'true' && 1 || 14 }}
+          retention-days: ${{ github.event.inputs.publish == 'true' && 7 || 14 }}
           if-no-files-found: ignore
 
       - name: Keep the iOS full download
@@ -198,7 +224,7 @@ jobs:
         with:
           path: release/${{ steps.metadata.outputs.prefix }}-iOS-Full.ipa
           archive: false
-          retention-days: ${{ github.event.inputs.publish == 'true' && 1 || 14 }}
+          retention-days: ${{ github.event.inputs.publish == 'true' && 7 || 14 }}
           if-no-files-found: ignore
 
       - name: Keep the Mac download
@@ -206,7 +232,7 @@ jobs:
         with:
           path: release/${{ steps.metadata.outputs.prefix }}-Mac.dmg
           archive: false
-          retention-days: ${{ github.event.inputs.publish == 'true' && 1 || 14 }}
+          retention-days: ${{ github.event.inputs.publish == 'true' && 7 || 14 }}
           if-no-files-found: ignore
 
       - name: Keep the Mac full download
@@ -214,7 +240,7 @@ jobs:
         with:
           path: release/${{ steps.metadata.outputs.prefix }}-Mac-Full.dmg
           archive: false
-          retention-days: ${{ github.event.inputs.publish == 'true' && 1 || 14 }}
+          retention-days: ${{ github.event.inputs.publish == 'true' && 7 || 14 }}
           if-no-files-found: ignore
 
   # Windows: the ARM64 programs cross-build on a Mac with llvm-mingw, the way they are built
@@ -223,7 +249,9 @@ jobs:
   windows-arm64:
     name: Windows ARM64 programs
     needs: check
-    if: github.event.inputs.platforms == 'All' || github.event.inputs.platforms == 'Windows'
+    if: >-
+      github.event.inputs.from_run == '' &&
+      (github.event.inputs.platforms == 'All' || github.event.inputs.platforms == 'Windows')
     runs-on: macos-15
     timeout-minutes: 45
     env:
@@ -259,13 +287,15 @@ jobs:
           if-no-files-found: error
 
   # The x86-64 program cross-built on a Mac as well (runtime/win/build-x64-cross.sh: llvm-mingw's compiler and
-  # the MSYS2 LLVM packages runtime/win/x64/cross/msys2-sysroot.txt pins, no Windows). The release ships the
+  # the MSYS2 package runtime/win/x64/cross/msys2-sysroot.txt pins, no Windows). The release ships the
   # MSYS2 build; smoke-x64-cross starts this one in that zip's place, so a break here shows in the run
   # without holding a release back.
   windows-x64-cross:
     name: Windows x64 cross-build
     needs: check
-    if: github.event.inputs.platforms == 'All' || github.event.inputs.platforms == 'Windows'
+    if: >-
+      github.event.inputs.from_run == '' &&
+      (github.event.inputs.platforms == 'All' || github.event.inputs.platforms == 'Windows')
     runs-on: macos-15
     timeout-minutes: 60
     env:
@@ -443,7 +473,7 @@ jobs:
         with:
           path: out/win-release/${{ steps.metadata.outputs.prefix }}-Windows-Setup.exe
           archive: false
-          retention-days: ${{ github.event.inputs.publish == 'true' && 1 || 14 }}
+          retention-days: ${{ github.event.inputs.publish == 'true' && 7 || 14 }}
           if-no-files-found: error
 
       - name: Keep the x64 zip
@@ -451,7 +481,7 @@ jobs:
         with:
           path: out/win-release/${{ steps.metadata.outputs.prefix }}-Windows-x64.zip
           archive: false
-          retention-days: ${{ github.event.inputs.publish == 'true' && 1 || 14 }}
+          retention-days: ${{ github.event.inputs.publish == 'true' && 7 || 14 }}
           if-no-files-found: error
 
       - name: Keep the ARM64 zip
@@ -459,7 +489,7 @@ jobs:
         with:
           path: out/win-release/${{ steps.metadata.outputs.prefix }}-Windows-ARM64.zip
           archive: false
-          retention-days: ${{ github.event.inputs.publish == 'true' && 1 || 14 }}
+          retention-days: ${{ github.event.inputs.publish == 'true' && 7 || 14 }}
           if-no-files-found: error
 
   # Each portable zip started twice on a runner of its own CPU, as a new player would
@@ -635,12 +665,14 @@ jobs:
   # (made as a draft, filled, then made public), its text, the AltStore source and both update
   # feeds. A failed or cancelled build publishes nothing, and nor does a Windows build whose
   # smoke test failed (the installed copies update themselves to it), unless the run skipped
-  # the smoke test. On a Mac, for Sparkle's sign_update.
+  # the smoke test. A run with from_run builds nothing and publishes the files of the run it names,
+  # once the check job has passed it (scripts/check-promote.sh). On a Mac, for Sparkle's sign_update.
   publish:
     name: Publish
-    needs: [build, windows, smoke]
+    needs: [check, build, windows, smoke]
     if: >-
-      always() && github.event.inputs.publish == 'true' &&
+      always() && github.event.inputs.publish == 'true' && needs.check.result == 'success' &&
+      (github.event.inputs.from_run != '' || (
       (needs.build.result == 'success' ||
         (github.event.inputs.platforms == 'Windows' && needs.build.result == 'skipped')) &&
       (needs.windows.result == 'success' ||
@@ -648,7 +680,7 @@ jobs:
           needs.windows.result == 'skipped')) &&
       (needs.smoke.result == 'success' ||
         (needs.smoke.result == 'skipped' &&
-          (github.event.inputs.skip_smoke == 'true' || needs.windows.result == 'skipped')))
+          (github.event.inputs.skip_smoke == 'true' || needs.windows.result == 'skipped')))))
     runs-on: macos-15
     timeout-minutes: 60
     steps:
@@ -669,16 +701,26 @@ jobs:
           echo "tag=${RELEASE_TAG:-v$APP_VERSION}" >> "$GITHUB_OUTPUT"
           echo "prefix=$PROFILE_ARTIFACT-$GAME_VERSION-Darwin-$APP_VERSION" >> "$GITHUB_OUTPUT"
 
+      # Again, just before anything is uploaded: another run may have published the tag meanwhile.
+      - name: What this run would publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.inputs.release_tag }}
+          REPLACE_RELEASE: ${{ github.event.inputs.replace_release }}
+        run: scripts/check-publish.sh "$RELEASE_TAG" "$REPLACE_RELEASE"
+
       # The files are single-file run files (archive: false). download-artifact unpacks a .zip
       # one, so the Windows zips would arrive as their contents; the API hands each back as it is.
+      # This run's, or with from_run the tested run's.
       - name: Download the release files
         env:
           GH_TOKEN: ${{ github.token }}
           PREFIX: ${{ steps.metadata.outputs.prefix }}
+          FILES_RUN: ${{ github.event.inputs.from_run || github.run_id }}
         run: |
           set -euo pipefail
           mkdir -p release
-          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" \
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$FILES_RUN/artifacts?per_page=100" \
             --jq '.artifacts[] | select(.name | test("^PvZ2-AltVerZ-.*-(iOS(-Full)?[.]ipa|Mac(-Full)?[.]dmg|Windows-(Setup[.]exe|x64[.]zip|ARM64[.]zip))$")) | "\(.id) \(.name)"' |
           while read -r id name; do
             case "$name" in "$PREFIX"-*) ;; *) echo "$name is not this release's ($PREFIX)" >&2; exit 1 ;; esac
@@ -694,6 +736,7 @@ jobs:
           GAME: ${{ steps.metadata.outputs.game }}
           TAG: ${{ steps.metadata.outputs.tag }}
           PREFIX: ${{ steps.metadata.outputs.prefix }}
+          REPLACE_RELEASE: ${{ github.event.inputs.replace_release }}
         run: |
           set -euo pipefail
           # The release page lists the files in the order they were uploaded: one at a time, this order.
@@ -707,7 +750,12 @@ jobs:
           # A 0.x release is a prerelease
           pre=""; case "$VERSION" in 0.*) pre=1 ;; esac
           if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            # A run that adds files to a release that is out already (another platform, a rebuild).
+            # A run that adds files to a release that is out already (another platform, a rebuild):
+            # only with replace_release (scripts/check-publish.sh checked it twice; this is the last word).
+            if [ "$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = false ] &&
+               [ "$REPLACE_RELEASE" != true ]; then
+              echo "$TAG is published and replace_release is off: nothing is uploaded" >&2; exit 1
+            fi
             for f in "${files[@]}"; do gh release upload "$TAG" "$f" --repo "$GITHUB_REPOSITORY" --clobber; done
             gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets > "$RUNNER_TEMP/assets.json"
             python3 scripts/release-notes.py --assets "$RUNNER_TEMP/assets.json" --version "$VERSION" \
@@ -731,7 +779,12 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -f "release/$PREFIX-iOS.ipa" ]; then
+          # Only the apps on the notes' Updates line move to this release (all of them without one):
+          # the others' feeds stay on the release before, so their users are not told about it.
+          updates=" $(python3 scripts/release-notes.py --updates --version "$VERSION") "
+          echo "this release updates:$updates"
+          in_update() { case "$updates" in *" $1 "*) return 0 ;; esac; echo "$2: not in this update, its feed stays"; return 1; }
+          if [ -f "release/$PREFIX-iOS.ipa" ] && in_update ios "the AltStore source (iPhone and iPad)"; then
             python3 scripts/update-altstore-source.py "release/$PREFIX-iOS.ipa" --tag "$TAG" \
               --changelog "$(python3 scripts/release-notes.py --whats-new --version "$VERSION" --format text)"
             python3 scripts/update-altstore-source.py --check
@@ -743,7 +796,7 @@ jobs:
           else
             # Every update is the slim app or the setup, signed with the key whose public half the
             # apps carry. The key goes to sign_update on stdin, never to a file or the log.
-            if [ -f "release/$PREFIX-Mac.dmg" ]; then
+            if [ -f "release/$PREFIX-Mac.dmg" ] && in_update mac "the Mac update feed"; then
               scripts/fetch-sparkle.sh out/.work/sparkle
               sig="$(printf '%s' "$SPARKLE_PRIVATE_KEY" | out/.work/sparkle/bin/sign_update --ed-key-file - -p "release/$PREFIX-Mac.dmg")"
               python3 scripts/update-appcast.py "release/$PREFIX-Mac.dmg" --tag "$TAG" --ed-signature "$sig" \
@@ -752,7 +805,7 @@ jobs:
               git add sparkle/appcast.xml
               git diff --cached --quiet || git commit -m "chore(sparkle): update the Mac update feed for $TAG"
             fi
-            if [ -f "release/$PREFIX-Windows-Setup.exe" ]; then
+            if [ -f "release/$PREFIX-Windows-Setup.exe" ] && in_update windows "the Windows update feed"; then
               printf '%s' "$SPARKLE_PRIVATE_KEY" | scripts/publish-windows-setup.sh \
                 "release/$PREFIX-Windows-Setup.exe" --tag "$TAG" --key-file - --commit
             fi

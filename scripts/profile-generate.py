@@ -51,6 +51,8 @@ def main(argv):
         "PVZ2_PROFILE_REPO": cstr(repo),
         # Whether the game has power-up buttons at all (AltVerZ removed them): its settings hide their keys.
         "PVZ2_PROFILE_POWERUPS": "1" if profile.get("powerups", True) else "0",
+        # Whether Discord presence runs: it needs a Discord application of the mod's own name.
+        "PVZ2_PROFILE_DISCORD": "1" if profile.get("discord", True) else "0",
         "PVZ2_PROFILE_GAME_VERSION": cstr(game["version"]),
         "PVZ2_PROFILE_OBB_NAME": cstr(game["obb_name"]),
         "PVZ2_PROFILE_OBB_SIZE": "%dLL" % int(game["obb_size"]),
@@ -71,6 +73,8 @@ def main(argv):
         f.write("let pvz2ProfileId = %s\n" % json.dumps(profile["id"]))
         # Whether the game has power-up buttons at all: AltVerZ removed them, so its settings hide the keys.
         f.write("let pvz2ProfileHasPowerups = %s\n" % ("true" if profile.get("powerups", True) else "false"))
+        # Whether Discord presence runs (and its setting shows): it needs the mod's own Discord application.
+        f.write("let pvz2ProfileHasDiscord = %s\n" % ("true" if profile.get("discord", True) else "false"))
     return 0
 
 
