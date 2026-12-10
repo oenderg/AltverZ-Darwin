@@ -76,7 +76,7 @@ You need the game's APK (the user's own file; never commit it, or the OBB, or an
   capture your test window only (TESTING.md). Use a test `BUNDLE_ID` for settings writes;
   never change the real defaults domains. Background launches skip the old-settings import
   unless `TL_PVZ2_IMPORT_FROM` names a test source domain.
-- The app version comes from the profile (`altverz`: 0.1.0, its own line); `VERSION` is the
+- The app version comes from the profile (`altverz`: 1.0.0, its own line); `VERSION` is the
   Reflourished fallback. The game version comes from `data/game-1.8.4b.json`. Build numbers are
   `major*10000 + minor*100 + patch`; slim and full share a number. Release names and the
   prerelease workflow are in [docs/RELEASING.md](docs/RELEASING.md).

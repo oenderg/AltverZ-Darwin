@@ -9,7 +9,7 @@
   "package_name": "com.ea.game.pvz2_auz",
   "android_version_code": 675,
   "android_version_name": "8.3.0",
-  "app_version": "0.1.0",
+  "app_version": "1.0.0",
   "mod_library": "libSnowie.so",
   "mod_jni_onload": true,
   "icon_path": "res/mipmap-xxxhdpi/pvz2_icon.png",

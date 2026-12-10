@@ -28,8 +28,6 @@ full screen, at your display's refresh rate, with sound, saves and the mod's own
 
 ---
 
-> **Early build, expect bugs.**
-
 ## Features
 
 * **A real app**
@@ -140,7 +138,6 @@ for apps with the game's data inside (about 1.1 GB more).
 
 ## Known issues
 
-* Early build: tested on the Mac, and only lightly on iPhone and iPad so far.
 * Windows: tested in virtual machines on an Apple silicon Mac (Windows 11 on ARM, and the x64 build
   under its emulation), not yet on a physical PC. The setup is not code-signed, so SmartScreen
   warns the first time and Smart App Control blocks it (see Install).

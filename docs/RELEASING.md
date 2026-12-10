@@ -24,13 +24,13 @@ Actions > **Build** > Run workflow, with:
 | `variants` | Slim and full (default), Slim, or Full |
 | `publish` | publish the prerelease and update the AltStore source and Mac feed; off = build only |
 | `replace_release` | off (default); on, with `publish`: replace the files of a release that is out already (a rebuild of one platform, say). Off, a published tag stops the run |
-| `release_tag` | optional; empty = `v<app version>` (for example `v0.1.0`, from the profile) |
+| `release_tag` | optional; empty = `v<app version>` (for example `v1.0.0`, from the profile) |
 | `skip_smoke` | skip the Windows smoke test, so publishing does not wait for it (only after checking a failure yourself) |
 | `from_run` | optional, with `publish`: the number of an earlier test run (from its page's address) whose files to publish instead of building them again ("Publishing a tested run", below) |
 
 The workflow sets `PROFILE=altverz`, so the app name, bundle id, data folder, game manifest and
 artifact prefix all come from `data/profiles/altverz.json` ([MOD-PROFILES.md](MOD-PROFILES.md)).
-The app version is the profile's `app_version` (`0.1.0` for the first build), not `VERSION`; `VERSION`
+The app version is the profile's `app_version` (`1.0.0`), not `VERSION`; `VERSION`
 remains the fallback for a build without a profile.
 
 **The repository's own APK.** The mod's download hosts are unreliable for a machine, so this
@@ -73,7 +73,7 @@ write). The `site` workflow does the same for a change to the icon or the AltSto
 for a release published from the releases page; without the message the site catches up at its daily rebuild.
 How the Windows files are made and updated: [windows-shipping.md](windows-shipping.md).
 
-For example: `PvZ2-AltVerZ-1.8.4b-Darwin-0.1.0-iOS.ipa`. Slim is a small download; the app
+For example: `PvZ2-AltVerZ-1.8.4b-Darwin-1.0.0-iOS.ipa`. Slim is a small download; the app
 downloads the game's data (about 1.1 GB) on first launch. Full has the data inside, for an offline
 first launch. Selecting one platform or variant publishes just those files.
 
@@ -139,7 +139,7 @@ signs the slim Mac DMG and commits the AltVerZ Mac update feed `sparkle/appcast.
 
 ## Versions
 
-- `data/profiles/altverz.json` holds AltVerZ's app version (`0.1.0`). `data/game-1.8.4b.json`
+- `data/profiles/altverz.json` holds AltVerZ's app version (`1.0.0`). `data/game-1.8.4b.json`
   holds the game's version. The `reflourished` profile still uses `VERSION` and
   `data/game-1.4.2.json` for local comparison builds; it is not what this workflow publishes.
 - Both apps use the profile's version for `CFBundleShortVersionString` and the game's for
