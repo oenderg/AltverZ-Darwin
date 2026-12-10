@@ -20,6 +20,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.0.0",
+          "buildVersion": "10000",
+          "date": "2026-12-10",
+          "localizedDescription": "AltVerZ 1.0: the 1.8.4b anniversary update, Windows, and new controls.\n\n• The game is AltVerZ 1.8.4b, with Heartbreaker and Goo Pea. The app downloads the new game data (about 1.1 GB) the first time it opens, and your save stays.\n• New: Windows, on x64 and ARM64 PCs, as a setup that updates itself or as a portable zip. On an x64 PC the first start prepares the game in a few seconds.\n• iPhone and iPad: play with several fingers at once. ProMotion iPhones run at 120 Hz, the iPad window takes any size, and key labels show once you press a key on a hardware keyboard.\n• Mac and Windows: key labels in levels, and the plant you picked follows the pointer, with a cross on the tile it lands on. Both can be turned off in Settings.\n• New default keys: 1 to 4 and Q W E R for the seed packets (5 and T for the ninth and tenth), S shovel, Tab fast-forward, F plant food, and Space collects sun, coins and sprouts. Keys you set yourself stay as they are.\n• Discord shows \"PvZ2: Alternate UniverZ\" as your activity on the Mac and Windows. Turn it off in Settings.\n• The Mac app opens on macOS 14 and later, and installing with TrollStore no longer crashes at launch.",
+          "downloadURL": "https://github.com/oenderg/AltverZ-Darwin/releases/download/v1.0.0/PvZ2-AltVerZ-1.8.4b-Darwin-1.0.0-iOS.ipa",
+          "size": 49659844,
+          "minOSVersion": "15.5"
+        },
+        {
           "version": "0.1.0",
           "buildVersion": "100",
           "date": "2026-10-26",
