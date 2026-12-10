@@ -101,8 +101,8 @@ This build has no automatic updater. "Check for Updates..." in the window menu
 opens the releases page on GitHub in your browser. Installing a newer zip over
 this folder keeps data, so the saves stay.
 
-The first start on a 64-bit Intel/AMD PC translates the game, which takes a few
-minutes; a small window shows how far it is. Later starts use the translation
+The first start on a 64-bit Intel/AMD PC translates the game first, which takes
+a moment; a small window shows how far it is. Later starts use the translation
 that is kept in data; another PC translates once for itself.
 
 The Settings window (window menu, or Ctrl+,) changes the keys and the window.

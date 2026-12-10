@@ -4,7 +4,7 @@
 #   TL_WIN_TOOLCHAIN=<toolchain folder> runtime/win/build-x64-cross.sh [game-portable|game|starttest]
 #
 # It runs the same steps the Windows build runs in MSYS2's CLANG64 shell, with llvm-mingw's x86-64 compiler:
-#   1. x64/cross/setup-sysroot.sh   the pinned MSYS2 packages: LLVM 23 for Windows and the DLLs the program ships with
+#   1. x64/cross/setup-sysroot.sh   the pinned MSYS2 package: libwinpthread-1.dll, the one DLL the program ships with
 #   2. fetch-zlib.sh                zlib for the runtime and for the guest
 #   3. x64/scarletnx/build-scarletnx.sh   ScarletNX's recompiler library at the pinned commit, with scarletnx.patch
 #   4. x64/build-x64.sh             the program (the installed one, game, also takes WinSparkle: fetch-winsparkle.sh)
