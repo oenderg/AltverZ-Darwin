@@ -46,6 +46,10 @@ permissions:
   contents: write
   actions: read  # the publish job downloads this run's files through the API
 
+# The mod every job builds and publishes (data/profiles/<id>.json); a job without it would read Reflourished's.
+env:
+  PROFILE: altverz
+
 jobs:
   # scripts/check-repo.sh first: it takes seconds, so a mismatch stops the run before any build.
   check:
