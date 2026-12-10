@@ -14,8 +14,8 @@ body:
     id: version
     attributes:
       label: App version
-      description: The number in the file you installed (Darwin-1.4.0 means 1.4.0), or the version AltStore or SideStore shows.
-      placeholder: e.g. 1.4.0
+      description: The number in the file you installed (Darwin-1.0.0 means 1.0.0), or the version AltStore or SideStore shows.
+      placeholder: e.g. 1.0.0
     validations:
       required: true
   - type: dropdown

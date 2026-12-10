@@ -17,7 +17,7 @@ body:
     attributes:
       label: App version
       description: In the game, Settings (Ctrl+,) > About.
-      placeholder: e.g. 1.4.0
+      placeholder: e.g. 1.0.0
     validations:
       required: true
   - type: dropdown
