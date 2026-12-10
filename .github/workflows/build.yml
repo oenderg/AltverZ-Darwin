@@ -145,8 +145,9 @@ jobs:
           echo "apk=$PWD/inputs/$name" >> "$GITHUB_OUTPUT"
 
       - name: The CDN archive
-        # The mod's live-content host has gone unanswered (HTTP 404) for weeks at a time, so the repository keeps its own
-        # copy beside the APK, in the draft release "build-inputs" (docs/RELEASING.md).
+        # Live from the mod's host, like the game does at every start (scripts/fetch-cdn.sh). The host has gone
+        # unanswered (HTTP 404) for weeks at a time, so the copy kept in the draft release "build-inputs" is the backup
+        # (docs/RELEASING.md).
         id: cdn
         env:
           REPOSITORY: ${{ github.repository }}
@@ -154,11 +155,14 @@ jobs:
         run: |
           set -euo pipefail
           . scripts/profile.sh
-          id="$(gh api "repos/$REPOSITORY/releases" --paginate \
-            --jq ".[] | select(.draft and .tag_name == \"build-inputs\") | .assets[] | select(.name == \"$PROFILE_CDN_ARCHIVE\") | .id" | head -1)"
-          [ -n "$id" ] || { echo "no $PROFILE_CDN_ARCHIVE in a build-inputs draft release" >&2; exit 1; }
           mkdir -p inputs
-          gh api -H "Accept: application/octet-stream" "repos/$REPOSITORY/releases/assets/$id" > "inputs/$PROFILE_CDN_ARCHIVE"
+          if ! scripts/fetch-cdn.sh "inputs/$PROFILE_CDN_ARCHIVE"; then
+            id="$(gh api "repos/$REPOSITORY/releases" --paginate \
+              --jq ".[] | select(.draft and .tag_name == \"build-inputs\") | .assets[] | select(.name == \"$PROFILE_CDN_ARCHIVE\") | .id" | head -1)"
+            [ -n "$id" ] || { echo "the mod's host did not send the CDN archive and no $PROFILE_CDN_ARCHIVE is in a build-inputs draft release" >&2; exit 1; }
+            gh api -H "Accept: application/octet-stream" "repos/$REPOSITORY/releases/assets/$id" > "inputs/$PROFILE_CDN_ARCHIVE"
+            echo "the CDN archive is the build-inputs copy"
+          fi
           ls -l "inputs/$PROFILE_CDN_ARCHIVE"
           echo "cdn=$PWD/inputs/$PROFILE_CDN_ARCHIVE" >> "$GITHUB_OUTPUT"
 
@@ -419,7 +423,8 @@ jobs:
           fi
           got="$(sha256sum inputs/pvz2.apk | cut -d' ' -f1)"
           [ "$got" = "$(json '["apk_sha256"]')" ] || { echo "the APK has sha256 $got, not the game's" >&2; exit 1; }
-          asset "$PROFILE_CDN_ARCHIVE" "inputs/$PROFILE_CDN_ARCHIVE"
+          # live from the mod's host, the build-inputs copy when it does not answer (scripts/fetch-cdn.sh)
+          scripts/fetch-cdn.sh "inputs/$PROFILE_CDN_ARCHIVE" || asset "$PROFILE_CDN_ARCHIVE" "inputs/$PROFILE_CDN_ARCHIVE"
           ls -l inputs
 
       - name: ScarletNX cache

@@ -71,6 +71,6 @@ the bundle id without `-darwin`), `REPO` (where the update feed lives), the
 game's OBB (`OBB_NAME`, `OBB_SIZE`, `OBB_SHA256`, `OBB_URL`, from the game
 manifest) and `POWERUPS`. The scripts under `runtime/win/` and `scripts/` read
 the profile named by `PROFILE` (default `altverz`), and the Windows setup has
-its own fixed AppId in `runtime/win/installer/pvz2.iss`. The CDN archive and
-ANGLE builds are assets of the draft release `build-inputs`
-([RELEASING.md](RELEASING.md)).
+its own fixed AppId in `runtime/win/installer/pvz2.iss`. The ANGLE builds,
+and a backup of the CDN archive (a build downloads it live), are assets of the
+draft release `build-inputs` ([RELEASING.md](RELEASING.md)).

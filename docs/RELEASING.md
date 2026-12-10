@@ -37,8 +37,10 @@ remains the fallback for a build without a profile.
 repository keeps the APK as an asset of a **draft** release named "Build inputs (never publish)"
 (tag `build-inputs`, which a draft does not create). A draft is visible only to people with write
 access to the repository, and to the workflow's own token, so nothing is published. The workflow
-downloads `PvZ2-AltVerZ-1.8.4b.apk` from it when `apk_url` is empty. The draft also holds the CDN archive
-(`1.8.4b.main.tar`; the mod's live-content host has gone unanswered (HTTP 404) for weeks at a time, so every build takes this copy) and the
+downloads `PvZ2-AltVerZ-1.8.4b.apk` from it when `apk_url` is empty. The draft also holds a backup of the CDN archive
+(`1.8.4b.main.tar`): a build downloads the archive live from the mod's host (`scripts/fetch-cdn.sh`), like the game
+does at every start, and takes this copy only when the host does not answer (it has gone unanswered for weeks at a
+time). Refresh the copy now and then, and for every new game version. The draft also holds the
 two Windows ANGLE builds named in `runtime/win/ANGLE_ZIPS` (`angle-windows-x64-*.zip`,
 `angle-windows-arm64-*.zip`). For a new game version, attach
 its APK to that draft (Releases > the draft > Edit). **Never publish it.** A fork has no such draft:
