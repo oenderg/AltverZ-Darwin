@@ -6,15 +6,15 @@
     <description>Updates of PvZ2 AltVerZ for the Mac (AltverZ-Darwin)</description>
     <language>en</language>
     <item>
-      <title>AltverZ-Darwin 0.1.0 · PvZ2 AltVerZ 1.8.3f</title>
-      <pubDate>Mon, 26 Oct 2026 11:10:13 +0000</pubDate>
-      <link>https://github.com/oenderg/AltverZ-Darwin/releases/tag/v0.1.0</link>
-      <sparkle:version>100</sparkle:version>
-      <sparkle:shortVersionString>0.1.0</sparkle:shortVersionString>
-      <sparkle:minimumSystemVersion>12.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<p><b>The first AltVerZ build, and an early one: expect bugs.</b> PvZ2 AltVerZ 1.8.3f runs natively on iPhone, iPad and Mac, with no jailbreak, no JIT and no emulator.</p><ul><li>The Mac build is the tested one: the title screen, the world map, the Store, the Almanac and levels work, including with a save moved over from Android.</li><li>iPhone and iPad builds have had only light testing. Treat them as a preview.</li><li>The game's own content, AltVerZ's War world and its levels are there.</li></ul><p><b>Known gaps</b></p><ul><li>AltVerZ has no Import/Export screen, so moving a save over is a file copy. The README has the folders.</li><li>The Mac app is not notarized: the first time, macOS refuses to open it until you allow it in System Settings &gt; Privacy &amp; Security.</li><li>The Mac app checks this repository's update feed. Later builds will show up there; this one is the first.</li><li>This is a prerelease. It is marked as such on GitHub and is not a stable build.</li></ul><p><a href="https://github.com/oenderg/AltverZ-Darwin/releases/tag/v0.1.0">The release on GitHub</a></p>]]></description>
-      <enclosure url="https://github.com/oenderg/AltverZ-Darwin/releases/download/v0.1.0/PvZ2-AltVerZ-1.8.3f-Darwin-0.1.0-Mac.dmg" length="56071855"
-                 type="application/octet-stream" sparkle:edSignature="KzL+iO3rHhkGq8/tFFn6YkfjOIwWwx5Hypq+T6WoLPZT7SXljMOpzSS+PbGafzDWL0WX6uKGvbx1vHQDa0XhAw=="/>
+      <title>AltverZ-Darwin 1.0.0 · PvZ2 AltVerZ 1.8.4b</title>
+      <pubDate>Thu, 10 Dec 2026 11:15:32 +0000</pubDate>
+      <link>https://github.com/oenderg/AltverZ-Darwin/releases/tag/v1.0.0</link>
+      <sparkle:version>10000</sparkle:version>
+      <sparkle:shortVersionString>1.0.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <description><![CDATA[<p><b>AltVerZ 1.0: the 1.8.4b anniversary update, Windows, and new controls.</b></p><ul><li>The game is AltVerZ 1.8.4b, with Heartbreaker and Goo Pea. The app downloads the new game data (about 1.1 GB) the first time it opens, and your save stays.</li><li>New: Windows, on x64 and ARM64 PCs, as a setup that updates itself or as a portable zip. On an x64 PC the first start prepares the game in a few seconds.</li><li>iPhone and iPad: play with several fingers at once. ProMotion iPhones run at 120 Hz, the iPad window takes any size, and key labels show once you press a key on a hardware keyboard.</li><li>Mac and Windows: key labels in levels, and the plant you picked follows the pointer, with a cross on the tile it lands on. Both can be turned off in Settings.</li><li>New default keys: <code>1</code> to <code>4</code> and <code>Q</code> <code>W</code> <code>E</code> <code>R</code> for the seed packets (<code>5</code> and <code>T</code> for the ninth and tenth), <code>S</code> shovel, <code>Tab</code> fast-forward, <code>F</code> plant food, and <code>Space</code> collects sun, coins and sprouts. Keys you set yourself stay as they are.</li><li>Discord shows "PvZ2: Alternate UniverZ" as your activity on the Mac and Windows. Turn it off in Settings.</li><li>The Mac app opens on macOS 14 and later, and installing with TrollStore no longer crashes at launch.</li></ul><p><a href="https://github.com/oenderg/AltverZ-Darwin/releases/tag/v1.0.0">The release on GitHub</a></p>]]></description>
+      <enclosure url="https://github.com/oenderg/AltverZ-Darwin/releases/download/v1.0.0/PvZ2-AltVerZ-1.8.4b-Darwin-1.0.0-Mac.dmg" length="56267927"
+                 type="application/octet-stream" sparkle:edSignature="v5SNirC3Pokqtm1ts/M0wV/ih7vyiUBMXA/3VXavSG3QVVVBtswj4iwLGXzjw3a4IB4gu9l/6JcQ8XJiNdStDQ=="/>
     </item>
   </channel>
 </rss>
