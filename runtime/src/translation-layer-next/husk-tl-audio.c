@@ -16,6 +16,7 @@
 /* The deepest the OpenSL player's queue has been since the periodic line below last reported it
  * (husk-tl-opensles.c keeps it, so a run's log shows how much the game parks ahead of us). */
 extern atomic_int tl_opensl_q_high;
+extern atomic_int tl_opensl_buf_frames, tl_opensl_buf_rate;
 
 #define NBUF 3
 
@@ -78,8 +79,10 @@ static void on_buffer(void *user, AudioQueueRef q, AudioQueueBufferRef b)
     pthread_cond_broadcast(&A.cv);
     pthread_mutex_unlock(&A.mu);
     if (log_due)
-        tl_log_line("audio: buffered %d ms (ring %d ms + queue %d ms at %d Hz), underruns %d since the last line, opensl queue high-water %d",
-                    log_ring_ms + log_queue_ms, log_ring_ms, log_queue_ms, A.rate, log_underruns, log_high);
+        tl_log_line("audio: buffered %d ms (ring %d ms + queue %d ms at %d Hz), underruns %d since the last line, opensl queue high-water %d of %d-frame buffers at %d Hz (%d ms)",
+                    log_ring_ms + log_queue_ms, log_ring_ms, log_queue_ms, A.rate, log_underruns, log_high,
+                    atomic_load(&tl_opensl_buf_frames), atomic_load(&tl_opensl_buf_rate),
+                    atomic_load(&tl_opensl_buf_rate) > 0 ? log_high * atomic_load(&tl_opensl_buf_frames) * 1000 / atomic_load(&tl_opensl_buf_rate) : 0);
     if (take < want) memset(out + take * ch, 0, (want - take) * ch * sizeof(int16_t));
     b->mAudioDataByteSize = (UInt32)(want * ch * sizeof(int16_t));
     AudioQueueEnqueueBuffer(q, b, 0, NULL);
