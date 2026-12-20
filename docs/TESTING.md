@@ -16,7 +16,10 @@ in, so a test can start from a profile that is already past the tutorial), runs 
 (`--tap`), captures **only its own window** at the given seconds (`shot-<t>.png`), and closes the app
 at the end. Everything lands in `out/runs/<time>/` (`run.log` is the app's log). `--help` lists the
 options. Make a save once: run with an empty folder, play past the first screens by hand
-(`--seconds 600`), and keep the run's `data/` folder.
+(`--seconds 600`), and keep the run's `data/` folder. With `--sound`, the runner leaves
+`TL_AUDIO_MUTE` unset so the app plays through the real audio output (the run's log then gains the
+periodic `audio: buffered ...` lines); without it the runner sets `TL_AUDIO_MUTE=1` and the sound is
+paced silence.
 
 What it sets (you can set these yourself when running the binary by hand):
 
@@ -41,7 +44,7 @@ What it sets (you can set these yourself when running the binary by hand):
 | `TL_PVZ2_DEVCMD` | the game's built-in developer commands, `;` separated, run after start-up (e.g. `startlevel egypt2`); a level start gets 5 s before the next command |
 | `TL_PVZ2_QUIET=1` | a test window: small, in the corner, never takes the focus, never remembered |
 | `TL_KEEP_RUNNING_IN_BACKGROUND=1` | keep drawing while another app is in front |
-| `TL_AUDIO_MUTE=1` | play at a device's pace without sound |
+| `TL_AUDIO_MUTE=1` | play at a device's pace without sound (the runner sets it unless `--sound` is given) |
 | `TL_PVZ2_TEST_SCREEN=n` | start on display n |
 | `TL_PVZ2_UPDATES=1` | start the updater (Sparkle) in a background test; it otherwise stays off there. Use a test bundle ID. |
 | `TL_PVZ2_OBB_URLS` | where a slim build downloads the OBB from (space-separated; e.g. a local server) |

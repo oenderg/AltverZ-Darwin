@@ -4,7 +4,7 @@
 # no input goes anywhere but the test app, and nothing takes the focus from what you are doing.
 #
 #   scripts/test-run.sh [--app <PvZ2 AltVerZ.app>] [--save <data folder to copy>]
-#                       [--tap "<script>"] [--seconds N] [--shots "t1 t2 ..."] [--screen N]
+#                       [--tap "<script>"] [--seconds N] [--sound] [--shots "t1 t2 ..."] [--screen N]
 #                       [--out <folder>] [-- <extra launch arguments>]
 #
 #   --app      default: out/PvZ2 AltVerZ.app
@@ -12,6 +12,7 @@
 #              which means the first-launch screens (and, for a slim build, the OBB download)
 #   --tap      the tap script, see docs/TESTING.md; default: just wait
 #   --seconds  how long the run lasts (default 40)
+#   --sound    play through the real audio output (the default is muted pacing, TL_AUDIO_MUTE=1)
 #   --shots    seconds after the start at which the window is captured (shot-<t>.png)
 #   --screen   start on display N (0 = the main display)
 #   --out      where the run goes (default: out/runs/<time>); it holds run.log, the shots, data/
@@ -21,11 +22,12 @@
 # (look for "CRASH" in run.log).
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-APP="$ROOT/out/PvZ2 AltVerZ.app" SAVE="" TAP="wait:600" SECS=40 SHOTS="" SCREEN="" RUN=""
+APP="$ROOT/out/PvZ2 AltVerZ.app" SAVE="" TAP="wait:600" SECS=40 SHOTS="" SCREEN="" RUN="" SOUND=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --app) APP="$2"; shift 2 ;;     --save) SAVE="$2"; shift 2 ;;
         --tap) TAP="$2"; shift 2 ;;     --seconds) SECS="$2"; shift 2 ;;
+        --sound) SOUND=1; shift ;;
         --shots) SHOTS="$2"; shift 2 ;; --screen) SCREEN="$2"; shift 2 ;;
         --out) RUN="$2"; shift 2 ;;     --) shift; break ;;
         -h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
@@ -57,8 +59,12 @@ for w in list where (w[kCGWindowOwnerPID as String] as? Int) == pid && (w[kCGWin
 if best != 0 { print(best) }' "$1" 2>/dev/null
 }
 
-env TL_DATA="$RUN/data" TL_PVZ2_LOG="$RUN/run.log" TL_PVZ2_TAP="$TAP" TL_PVZ2_TAP_DELAY=1 \
-    TL_PVZ2_QUIET=1 TL_KEEP_RUNNING_IN_BACKGROUND=1 TL_AUDIO_MUTE=1 \
+# --sound plays through the real output, so TL_AUDIO_MUTE must be unset rather than empty (the app checks
+# getenv), and env's -u has to come before its assignments.
+AUDIO_ENV="TL_AUDIO_MUTE=1"
+[ -n "$SOUND" ] && AUDIO_ENV="-u TL_AUDIO_MUTE"
+env $AUDIO_ENV TL_DATA="$RUN/data" TL_PVZ2_LOG="$RUN/run.log" TL_PVZ2_TAP="$TAP" TL_PVZ2_TAP_DELAY=1 \
+    TL_PVZ2_QUIET=1 TL_KEEP_RUNNING_IN_BACKGROUND=1 \
     ${SCREEN:+TL_PVZ2_TEST_SCREEN=$SCREEN} \
     "$APP/Contents/MacOS/PvZ2" "$@" > "$RUN/run.out" 2>&1 &
 PID=$!
