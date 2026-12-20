@@ -21,6 +21,10 @@
 
 extern void (*tl_cocos_audio_hook)(const int16_t *samples, int frames, int channels, int rate);
 
+/* The deepest the buffer queue has been since the audio log last reported it (husk-tl-audio.c reads and
+ * resets it, so a run's log shows how much the game parks ahead of the host output). */
+atomic_int tl_opensl_q_high;
+
 enum {
     SL_OK = 0, SL_PARAMETER_INVALID = 2, SL_FEATURE_UNSUPPORTED = 12, SL_BUFFER_INSUFFICIENT = 7,
     SL_PLAYING = 3, SL_PAUSED = 2, SL_STOPPED = 1,
@@ -269,6 +273,7 @@ static uint32_t q_Enqueue(const void *self, const void *buf, uint32_t size)
     int tail = (o->qhead + o->qcount) % MAX_QUEUE;
     o->q[tail].data = buf; o->q[tail].size = size;
     o->qcount++;
+    { int h = atomic_load(&tl_opensl_q_high); if (o->qcount > h) atomic_store(&tl_opensl_q_high, o->qcount); }
     pthread_mutex_unlock(&o->mu);
     return SL_OK;
 }
