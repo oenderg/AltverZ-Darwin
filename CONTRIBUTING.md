@@ -64,6 +64,7 @@ needs (`runtime/tools/regress/pvz2-sources.sh`, `runtime/tools/pvz2-standins.c`)
 - The title follows [Conventional Commits](https://www.conventionalcommits.org): `fix(mac): ...`,
   `feat(keys): ...`, `perf(gl): ...`, `docs: ...`. Scopes in use: `mac`, `ios`, `keys`, `driver`,
   `gl`, `audio`, `converter`, `build`, `ci`, `altstore`, `sparkle`.
+- If it fixes an issue, the description says so (`Fixes #` and its number), so the issue closes when it is merged.
 - Comments explain *why*, in full sentences, like the code around them.
 
 ## Reporting a bug

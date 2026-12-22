@@ -79,6 +79,8 @@ You need the game's APK (the user's own file; never commit it, or the OBB, or an
   `major*10000 + minor*100 + patch`; slim and full share a number. Release names and the
   prerelease workflow are in [docs/RELEASING.md](docs/RELEASING.md).
 - Commit titles: Conventional Commits (`fix(mac): ...`, `feat(keys): ...`, `docs: ...`).
+- A commit that fixes an issue says so in its message (`Fixes #7`), so GitHub closes the issue and links
+  the commit. Use `Refs #7` when the fix isn't confirmed yet.
 - Comments in this code are full sentences that say *why*; match that style.
 
 ## Before you open a pull request
