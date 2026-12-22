@@ -20,6 +20,15 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.0.1",
+          "buildVersion": "10001",
+          "date": "2026-12-22",
+          "localizedDescription": "AltVerZ 1.0.1: sound that keeps up with the game.\n\n• Sounds now play much closer to what you see: about 0.3 seconds sooner on iPhone, iPad, Mac and Windows.",
+          "downloadURL": "https://github.com/oenderg/AltverZ-Darwin/releases/download/v1.0.1/PvZ2-AltVerZ-1.8.4b-Darwin-1.0.1-iOS.ipa",
+          "size": 49661521,
+          "minOSVersion": "15.5"
+        },
+        {
           "version": "1.0.0",
           "buildVersion": "10000",
           "date": "2026-12-10",
