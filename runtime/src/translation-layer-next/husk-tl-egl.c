@@ -79,6 +79,7 @@ static EGLint (*a_eglGetError)(void);
 static EGLBoolean (*a_eglWaitGL)(void);
 static EGLBoolean (*a_eglWaitNative)(EGLint);
 static EGLBoolean (*a_eglReleaseThread)(void);
+static const unsigned char *(*a_glGetString)(unsigned);
 static void (*a_glReadPixels)(int, int, int, int, unsigned, unsigned, void *);
 static void (*a_glGetIntegerv)(unsigned, int *);
 static void (*a_glBindFramebuffer)(unsigned, unsigned);
@@ -105,7 +106,8 @@ bool tl_egl_init(const char *egl_path, const char *gles_path, const char *frame_
     LOAD(g, eglQueryAPI); LOAD(g, eglGetError); LOAD(g, eglWaitGL); LOAD(g, eglWaitNative); LOAD(g, eglReleaseThread);
     a_eglGetPlatformDisplayEXT = a_eglGetProcAddress ? a_eglGetProcAddress("eglGetPlatformDisplayEXT") : NULL;
     if (!a_eglGetPlatformDisplayEXT) { tl_log_line("egl: ANGLE has no eglGetPlatformDisplayEXT"); pthread_mutex_unlock(&E.lock); return false; }
-    /* GLES functions this layer itself calls (frame capture) */
+    /* GLES functions this layer itself calls (the graphics card's name, frame capture) */
+    a_glGetString = a_eglGetProcAddress("glGetString");
     a_glReadPixels = a_eglGetProcAddress("glReadPixels");
     a_glGetIntegerv = a_eglGetProcAddress("glGetIntegerv");
     a_glBindFramebuffer = a_eglGetProcAddress("glBindFramebuffer");
@@ -229,6 +231,12 @@ PASS_BOOL(eglSurfaceAttrib, (EGLDisplay d, EGLSurface s, EGLint at, EGLint v), (
 static EGLBoolean w_eglMakeCurrent(EGLDisplay d, EGLSurface dr, EGLSurface rd, EGLContext c)
 {
     EGLBoolean ok = E.ready ? a_eglMakeCurrent(d, dr, rd, c) : EGL_FALSE;
+    /* The graphics card that draws, once: a PC can have two, and which one ANGLE got is Windows' choice (#52). */
+    static atomic_bool named;
+    if (ok && c && a_glGetString && !atomic_exchange(&named, true)) {
+        const unsigned char *gpu = a_glGetString(0x1F01 /* GL_RENDERER */);
+        tl_log_line("egl: drawing with %s", gpu ? (const char *)gpu : "?");
+    }
     static int trace = -1;
     if (trace < 0) trace = getenv("TL_EGL_TRACE") ? 1 : 0;
     if (trace || !ok) {

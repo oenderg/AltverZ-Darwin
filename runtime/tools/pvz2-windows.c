@@ -4000,6 +4000,8 @@ static void log_device(void)
 #endif
     MEMORYSTATUSEX mem = { .dwLength = sizeof mem };
     GlobalMemoryStatusEx(&mem);
+    /* The card the main display hangs off, which on a PC with two is not always the one that draws: that one
+     * is in the log's "egl: drawing with" line. */
     char gpu[128] = "?";
     DISPLAY_DEVICEA dd = { .cb = sizeof dd };
     for (DWORD i = 0; EnumDisplayDevicesA(NULL, i, &dd, 0); i++)
@@ -4007,7 +4009,7 @@ static void log_device(void)
     SYSTEM_POWER_STATUS power;
     bool saver = GetSystemPowerStatus(&power) && power.SystemStatusFlag == 1;
 
-    tl_log_line("windows: Windows %s%s%s (build %lu.%lu) on %s, %s, %.0f GB of memory, %s%s",
+    tl_log_line("windows: Windows %s%s%s (build %lu.%lu) on %s, %s, %.0f GB of memory, main display on %s%s",
                 v.dwBuildNumber >= 22000 ? "11" : "10", display[0] ? " " : "", display,
                 (unsigned long)v.dwBuildNumber, (unsigned long)ubr, pc, trim,
                 (double)mem.ullTotalPhys / (1024.0 * 1024.0 * 1024.0), gpu, saver ? ", battery saver on" : "");
