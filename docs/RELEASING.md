@@ -30,7 +30,7 @@ Actions > **Build** > Run workflow, with:
 
 The workflow sets `PROFILE=altverz`, so the app name, bundle id, data folder, game manifest and
 artifact prefix all come from `data/profiles/altverz.json` ([MOD-PROFILES.md](MOD-PROFILES.md)).
-The app version is the profile's `app_version` (`1.0.0`).
+The app version is the profile's `app_version` (`1.0.1`).
 
 **The repository's own APK.** The mod's download hosts are unreliable for a machine, so this
 repository keeps the APK as an asset of a **draft** release named "Build inputs (never publish)"
@@ -138,7 +138,7 @@ signs the slim Mac DMG and commits the AltVerZ Mac update feed `sparkle/appcast.
 
 ## Versions
 
-- `data/profiles/altverz.json` holds AltVerZ's app version (`1.0.0`). `data/game-1.8.4b.json`
+- `data/profiles/altverz.json` holds AltVerZ's app version (`1.0.1`). `data/game-1.8.4b.json`
   holds the game's version. The `reflourished` profile (its own `app_version` and
   `data/game-1.4.2.json`) is for local comparison builds; it is not what this workflow publishes.
 - Both apps use the profile's version for `CFBundleShortVersionString` and the game's for
