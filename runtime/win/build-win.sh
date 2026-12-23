@@ -36,6 +36,7 @@ KEY="${SPARKLE_PUBLIC_KEY:-$(cat "$REPO/sparkle/public-key" 2>/dev/null || true)
 mkdir -p "$OBJ" "$BIN"
 N="$H/../src/translation-layer-next"; T="$H/../src/translation-layer"
 . "$H/sources.sh"
+. "$H/win-version.sh"
 target="${1:-starttest}"
 # Only the host and the updates module are built differently for the two programs; every
 # other object is shared, so a portable build costs two compiles, not a full rebuild.
@@ -71,8 +72,9 @@ for f in $SRCS; do
 done
 if [ "$target" = game ] || [ "$target" = game-portable ] || [ "$target" = settings-test ]; then
     RC="$OBJ/win-manifest.o"
-    if [ ! -f "$RC" ] || [ "$H/win-manifest.rc" -nt "$RC" ] || [ "$H/win-manifest.xml" -nt "$RC" ] || [ "$H/pvz2.ico" -nt "$RC" ]; then
-        "$TC/llvm-mingw-20261020-ucrt-macos-universal/bin/llvm-windres" -I"$H" -O coff \
+    win_version_header "$OBJ" "$PROFILE_APP_NAME" "$VERSION" "$(basename "$OUT")"
+    if [ ! -f "$RC" ] || [ "$H/win-manifest.rc" -nt "$RC" ] || [ "$H/win-manifest.xml" -nt "$RC" ] || [ "$H/pvz2.ico" -nt "$RC" ] || [ "$OBJ/win-version.h" -nt "$RC" ]; then
+        "$TC/llvm-mingw-20261020-ucrt-macos-universal/bin/llvm-windres" -I"$H" -I"$OBJ" -O coff \
             -i "$H/win-manifest.rc" -o "$RC"
     fi
     OBJS="$OBJS $RC"
