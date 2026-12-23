@@ -73,7 +73,7 @@ workflow cross-builds it on every Windows run (`windows-x64-cross`) and starts i
 The program draws through ANGLE over Direct3D 11: `libEGL.dll` and `libGLESv2.dll` beside it,
 and `d3dcompiler_47.dll`, which ANGLE's D3D11 backend loads to compile shaders. The zips carry
 our own build of ANGLE, for x64 and ARM64, from one pinned commit (`runtime/win/ANGLE_COMMIT`,
-the commit Chrome 158.0.8127.18 builds ANGLE from).
+the commit Chrome 159.0.8154.113 builds ANGLE from).
 
 `runtime/win/build-angle.cmd` builds it from a prompt on a Windows PC with Visual Studio (the
 C++ workload for x64 and ARM64) and the Windows SDK the commit's build names:

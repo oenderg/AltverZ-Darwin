@@ -279,23 +279,23 @@ output and stops if a DLL would want the Visual C++ runtime, Vulkan or SwiftShad
 ### The pinned commit
 
 `runtime/win/ANGLE_COMMIT` holds it. It is the ANGLE revision of the Chromium DEPS of the
-current Chrome stable release, here `a9d273575638975f4f31aff9523c5194f36ecb61`
-(Chrome 158.0.8127.18):
+current Chrome stable release, here `a7c669049dfa4981aa817c3132148d7e765645e2`
+(Chrome 159.0.8154.113):
 
 ```
 $ curl -s 'https://chromiumdash.appspot.com/fetch_releases?channel=Stable&platform=Windows&num=1'
-  "hashes": { "angle": "a9d273575638975f4f31aff9523c5194f36ecb61",
-              "chromium": "6449d9f9a6a906edff724b7b220199b3fde4615c", ... },
-  "version": "158.0.8127.18"
-$ curl -s 'https://chromium.googlesource.com/chromium/src/+/6449d9f9.../DEPS?format=TEXT' \
+  "hashes": { "angle": "a7c669049dfa4981aa817c3132148d7e765645e2",
+              "chromium": "d5259508ce2741a8a95a777bc5322901f84ffbf2", ... },
+  "version": "159.0.8154.113"
+$ curl -s 'https://chromium.googlesource.com/chromium/src/+/d5259508.../DEPS?format=TEXT' \
     | base64 -d | grep angle_revision
-  'angle_revision': 'a9d273575638975f4f31aff9523c5194f36ecb61',
+  'angle_revision': 'a7c669049dfa4981aa817c3132148d7e765645e2',
 ```
 
 The two agree, and that agreement is the check: chromiumdash reads the same DEPS. ANGLE keeps
 the branch a release came from as `refs/heads/chromium/<build number>` (`git ls-remote` on
 `https://chromium.googlesource.com/angle/angle` lists them); the commit must be in that
-branch's history, which it is here (`chromium/8127`).
+branch's history, which it is here (`chromium/8154`).
 
 ### Refreshing ANGLE
 
